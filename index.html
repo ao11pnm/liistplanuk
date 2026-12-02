@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>List Plan PKM Nasabah - Robi Rizal Muttaqin</title>
+  <title>List Plan PKM Nasabah - Unit M.KDBG (Desember)</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
   <style>
     :root {
@@ -24,9 +24,8 @@
       margin: 0;
       padding: 16px;
     }
-    .container { max-width: 880px; margin: 0 auto; }
+    .container { max-width: 900px; margin: 0 auto; }
 
-    /* Header */
     header {
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       color: white;
@@ -40,7 +39,7 @@
       gap: 12px;
     }
     header h1 { margin: 0 0 4px 0; font-size: 1.25rem; }
-    header p { margin: 0; font-size: 0.85rem; opacity: 0.9; }
+    header p { margin: 0; font-size: 0.85rem; opacity: 0.92; }
     .btn-sheet {
       background: rgba(255,255,255,0.18);
       color: white;
@@ -53,7 +52,26 @@
     }
     .btn-sheet:hover { background: rgba(255,255,255,0.28); }
 
-    /* Panel Google Sheets */
+    .status-banner {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .status-banner.error {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
     .sheet-panel {
       display: none;
       background: var(--card);
@@ -84,7 +102,32 @@
       cursor: pointer;
     }
 
-    /* Progress Bar Ceklis */
+    .ao-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .ao-bar label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      white-space: nowrap;
+    }
+    .ao-bar select {
+      flex: 1;
+      min-width: 220px;
+      font-weight: 600;
+      border-color: #99f6e4;
+      background: #f0fdfa;
+    }
+
     .progress-box {
       background: var(--card);
       border: 1px solid var(--border);
@@ -128,7 +171,6 @@
       gap: 6px;
     }
 
-    /* Statistik */
     .stats {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -144,7 +186,6 @@
     .stat-label { font-size: 0.75rem; color: var(--muted); }
     .stat-val { font-size: 1rem; font-weight: 700; margin-top: 4px; color: var(--text); }
 
-    /* Filter */
     .controls {
       background: var(--card);
       padding: 14px;
@@ -189,7 +230,6 @@
       background: white;
     }
 
-    /* Kartu Nasabah */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -236,7 +276,10 @@
     .meta {
       font-size: 0.8rem;
       color: var(--muted);
-      margin-top: 4px;
+      margin-top: 5px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
     }
     .finance {
       margin-top: 10px;
@@ -259,11 +302,6 @@
     .os-mid { background: #fef9c3; color: #854d0e; }
     .os-high { background: #fee2e2; color: #991b1b; }
 
-    .footer-actions {
-      display: flex;
-      justify-content: flex-end;
-      margin-bottom: 10px;
-    }
     .btn-reset {
       background: none;
       border: none;
@@ -285,34 +323,48 @@
   <header>
     <div>
       <h1>List Plan PKM Nasabah</h1>
-      <p>AO: Robi Rizal Muttaqin • Unit: M.KDBG</p>
+      <p id="header-subtitle">AO: Semua AO (10 AO • 542 Nasabah) • Unit: M.KDBG</p>
     </div>
-    <button class="btn-sheet" onclick="toggleSheetPanel()">⚙️ Link Google Sheets</button>
+    <button class="btn-sheet" onclick="toggleSheetPanel()">⚙️ Pengaturan CSV</button>
   </header>
 
-  <div class="sheet-panel" id="sheet-panel">
-    <div style="font-size:0.85rem; font-weight:600;">Sinkronisasi CSV Google Sheets (Opsional)</div>
-    <div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">Tempel link hasil <i>File &gt; Share &gt; Publish to web (.csv)</i> jika ingin update data langsung dari Google Sheets.</div>
-    <div class="sheet-row">
-      <input type="text" id="csv-url-input" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv">
-      <button class="btn-primary" onclick="saveCsvUrl()">Simpan & Muat</button>
-      <button class="btn-secondary" onclick="resetCsvUrl()">Pakai Data Bawaan</button>
+  <div class="status-banner" id="sync-banner">
+    <span id="sync-text">Data bawaan aktif (542 nasabah dari bahan baku Desember)</span>
+    <div style="display:flex;gap:6px;">
+      <button onclick="useEmbeddedData()" style="background:white;border:1px solid currentColor;border-radius:6px;padding:3px 10px;font-size:0.78rem;cursor:pointer;font-weight:600;">Data Bawaan (542)</button>
+      <button onclick="fetchFromGoogleSheet(activeCsvUrl)" style="background:white;border:1px solid currentColor;border-radius:6px;padding:3px 10px;font-size:0.78rem;cursor:pointer;font-weight:600;">↻ Sync Google Sheets</button>
     </div>
-    <div id="sheet-status" style="font-size:0.78rem; margin-top:6px; color:var(--primary);"></div>
+  </div>
+
+  <div class="sheet-panel" id="sheet-panel">
+    <div style="font-size:0.85rem; font-weight:600;">URL CSV Google Sheets (Opsional)</div>
+    <div class="sheet-row">
+      <input type="text" id="csv-url-input">
+      <button class="btn-primary" onclick="saveCsvUrl()">Simpan & Muat CSV</button>
+      <button class="btn-secondary" onclick="useEmbeddedData()">Gunakan Data Bawaan (542)</button>
+    </div>
+  </div>
+
+  <!-- Pilihan Nama AO -->
+  <div class="ao-bar">
+    <label for="ao-select">👤 Pilih Nama AO:</label>
+    <select id="ao-select">
+      <option value="ALL">Semua AO</option>
+    </select>
   </div>
 
   <!-- Progres Ceklis -->
   <div class="progress-box">
     <div class="progress-header">
-      <span><strong>Progres Ceklis Nasabah</strong> (<span id="total-checked-text">0 / 84</span>)</span>
+      <span><strong id="progress-title">Progres Semua AO</strong> (<span id="total-checked-text">0 / 542</span>)</span>
       <span class="progress-pct" id="total-pct-text">0%</span>
     </div>
     <div class="bar-bg">
       <div class="bar-fill" id="total-bar-fill"></div>
     </div>
     <div class="progress-sub">
-      <span id="filter-progress-text">Filter aktif: 0 / 84 (0%)</span>
-      <button class="btn-reset" onclick="resetAllChecks()">Reset Semua Ceklis</button>
+      <span id="filter-progress-text">Filter aktif: 0 / 542 (0%)</span>
+      <button class="btn-reset" onclick="resetAllChecks()">Reset Ceklis AO Ini</button>
     </div>
   </div>
 
@@ -320,7 +372,7 @@
   <div class="stats">
     <div class="stat-box">
       <div class="stat-label">Ditampilkan</div>
-      <div class="stat-val" id="stat-count">84 Nasabah</div>
+      <div class="stat-val" id="stat-count">542 Nasabah</div>
     </div>
     <div class="stat-box">
       <div class="stat-label">Total Plafond Sekarang</div>
@@ -342,7 +394,7 @@
       <button class="day-btn" data-day="Kamis">Kamis</button>
     </div>
     <div class="filter-row">
-      <input type="text" id="search-input" placeholder="Cari nama atau Nasabah ID...">
+      <input type="text" id="search-input" placeholder="Cari nama nasabah atau ID...">
       <select id="kelompok-select">
         <option value="ALL">Semua Kelompok</option>
       </select>
@@ -360,13 +412,30 @@
 </div>
 
 <script>
-  // Data bawaan 84 nasabah dari Excel
-  const DEFAULT_DATA = [{"id":"91409002630","nama":"MARIATUN BINTI NUR*","kelompok":"DUKU JAHA 2","hari":"Selasa","plafond":2000000,"os":200000,"persenSisaOS":"10%","kategoriPersen":"20%"},{"id":"91409003332","nama":"NORMA SUGIARTI BINTI SUPAND*","kelompok":"DUKU JAHA 2","hari":"Selasa","plafond":4000000,"os":640000,"persenSisaOS":"16%","kategoriPersen":"20%"},{"id":"91409001911","nama":"RASIH BINTI TASE*","kelompok":"DUKU JAHA 2","hari":"Selasa","plafond":4000000,"os":1040000,"persenSisaOS":"26%","kategoriPersen":"30%"},{"id":"91409001977","nama":"WALIHATUN BINTI NAL*","kelompok":"DUKU JAHA 2","hari":"Selasa","plafond":4000000,"os":1040000,"persenSisaOS":"26%","kategoriPersen":"30%"},{"id":"91409002718","nama":"ROPIAH Binti SAI*","kelompok":"DUKU JAHA 2","hari":"Selasa","plafond":3000000,"os":900000,"persenSisaOS":"30%","kategoriPersen":"40%"},{"id":"91409003534","nama":"Rusmi BINTI WASA*","kelompok":"DUKU JAHA 2","hari":"Selasa","plafond":6000000,"os":1920000,"persenSisaOS":"32%","kategoriPersen":"40%"},{"id":"90096000312","nama":"TARINI Binti TARYON*","kelompok":"DUKU JAHA 2","hari":"Selasa","plafond":8000000,"os":3074464,"persenSisaOS":"38.43%","kategoriPersen":"40%"},{"id":"91409001551","nama":"JAETUN BINTI NABAR*","kelompok":"DUKU JAHA SIMPANG TIGA","hari":"Selasa","plafond":5000000,"os":5000000,"persenSisaOS":"100%","kategoriPersen":"10%"},{"id":"91409003469","nama":"Titin purwanti BINTI Kasmur*","kelompok":"DUKU JAHA SIMPANG TIGA","hari":"Selasa","plafond":6000000,"os":1320000,"persenSisaOS":"22%","kategoriPersen":"30%"},{"id":"91409006392","nama":"SITI NURCHALIMAH BINTI RAB*","kelompok":"DUKU JAHA SIMPANG TIGA","hari":"Selasa","plafond":5000000,"os":1100000,"persenSisaOS":"22%","kategoriPersen":"30%"},{"id":"91409001362","nama":"SITI BAROKAH BINTI JAI*","kelompok":"DUKU JAHA SIMPANG TIGA","hari":"Selasa","plafond":4000000,"os":960000,"persenSisaOS":"24%","kategoriPersen":"30%"},{"id":"91409002103","nama":"WARIMI BINTI PAIN*","kelompok":"DUKU JAHA SIMPANG TIGA","hari":"Selasa","plafond":4000000,"os":1520000,"persenSisaOS":"38%","kategoriPersen":"40%"},{"id":"91409002621","nama":"KASMIRAH BINTI SAYON*","kelompok":"DUKU JAHA SIMPANG TIGA","hari":"Selasa","plafond":6000000,"os":2280000,"persenSisaOS":"38%","kategoriPersen":"40%"},{"id":"91409000393","nama":"ROSIDAH BINTI ROHI*","kelompok":"KALISUSUH ARUMI","hari":"Selasa","plafond":5000000,"os":1700000,"persenSisaOS":"34%","kategoriPersen":"40%"},{"id":"91409006217","nama":"Sukimah BINTI Sarn*","kelompok":"KALISUSUH JAYA","hari":"Selasa","plafond":4000000,"os":4000000,"persenSisaOS":"100%","kategoriPersen":"20%"},{"id":"91409001812","nama":"TAWES BINTI KANT*","kelompok":"KALISUSUH JAYA","hari":"Selasa","plafond":8000000,"os":1749080,"persenSisaOS":"21.86%","kategoriPersen":"30%"},{"id":"91409001830","nama":"SUSI WAHYUNINGSIH BINTI DART*","kelompok":"KALISUSUH JAYA","hari":"Selasa","plafond":7000000,"os":2240000,"persenSisaOS":"32%","kategoriPersen":"40%"},{"id":"91409003836","nama":"Sunipah BINTI Dal*","kelompok":"KALISUSUH JAYA","hari":"Selasa","plafond":5000000,"os":1900000,"persenSisaOS":"38%","kategoriPersen":"40%"},{"id":"91409002839","nama":"Warsiti BINTI Dart*","kelompok":"KALISUSUH JAYA 2","hari":"Selasa","plafond":6000000,"os":600000,"persenSisaOS":"10%","kategoriPersen":"20%"},{"id":"91409006637","nama":"Suniti BINTI Waja*","kelompok":"KALISUSUH JAYA 2","hari":"Selasa","plafond":2000000,"os":320000,"persenSisaOS":"16%","kategoriPersen":"20%"},{"id":"91409004078","nama":"SARTIYAH BINTI Parto senton*","kelompok":"KALISUSUH JAYA 2","hari":"Selasa","plafond":5000000,"os":900000,"persenSisaOS":"18%","kategoriPersen":"20%"},{"id":"91409006394","nama":"Siti rohimi BINTI Karyon*","kelompok":"KALISUSUH JAYA 2","hari":"Selasa","plafond":5000000,"os":1100000,"persenSisaOS":"22%","kategoriPersen":"30%"},{"id":"91409000121","nama":"KASIH Binti SARYAD (ALM*","kelompok":"KALISUSUH JAYA 2","hari":"Selasa","plafond":5000000,"os":1800000,"persenSisaOS":"36%","kategoriPersen":"40%"},{"id":"91409005261","nama":"Ranti BINTI Sutr*","kelompok":"KALISUSUH JAYA 2","hari":"Selasa","plafond":7000000,"os":2660000,"persenSisaOS":"38%","kategoriPersen":"40%"},{"id":"91409005292","nama":"Tarisah BINTI Sutr*","kelompok":"KALISUSUH JAYA 2","hari":"Selasa","plafond":5000000,"os":1900000,"persenSisaOS":"38%","kategoriPersen":"40%"},{"id":"91409001904","nama":"TATI NURKHAYATI BINTI SURAHMA*","kelompok":"KALISUSUH JAYA 2","hari":"Selasa","plafond":9500000,"os":1637622,"persenSisaOS":"17.24%","kategoriPersen":"20%"},{"id":"91409002642","nama":"SUNARTI BINTI KUSMAD*","kelompok":"KALISUSUH JAYA 2","hari":"Selasa","plafond":7500000,"os":1984015,"persenSisaOS":"26.45%","kategoriPersen":"30%"},{"id":"91409004956","nama":"Siti Mutmainah BINTI Rati*","kelompok":"KALISUSUH SAMBO","hari":"Selasa","plafond":7000000,"os":1120000,"persenSisaOS":"16%","kategoriPersen":"20%"},{"id":"91409006828","nama":"DARSINAH BINTI SLAME*","kelompok":"KARANGLO 2","hari":"Senin","plafond":7000000,"os":1540000,"persenSisaOS":"22%","kategoriPersen":"30%"},{"id":"91409002334","nama":"SRI ALFIAH BINTI WARJ*","kelompok":"KARANGLO 2","hari":"Senin","plafond":4000000,"os":960000,"persenSisaOS":"24%","kategoriPersen":"30%"},{"id":"91409006986","nama":"Devid lusia vera anggarina BINTI Agus suyant*","kelompok":"KARANGLO 2","hari":"Senin","plafond":3000000,"os":780000,"persenSisaOS":"26%","kategoriPersen":"30%"},{"id":"91409006834","nama":"ROKHILAH BINTI KASMU*","kelompok":"KARANGLO 2","hari":"Senin","plafond":5000000,"os":1900000,"persenSisaOS":"38%","kategoriPersen":"40%"},{"id":"91409004264","nama":"RUNTAH BINTI Kastur*","kelompok":"KARANGLO 2","hari":"Senin","plafond":2500000,"os":1000000,"persenSisaOS":"40%","kategoriPersen":"40%"},{"id":"90096003818","nama":"TONIROH Binti KAMI*","kelompok":"KDBG BARAT","hari":"Rabu","plafond":3500000,"os":910000,"persenSisaOS":"26%","kategoriPersen":"30%"},{"id":"91409002482","nama":"KARITI BINTI TAWA*","kelompok":"KDBG BARAT","hari":"Rabu","plafond":8000000,"os":2445849,"persenSisaOS":"30.57%","kategoriPersen":"40%"},{"id":"91409004189","nama":"Arie Ismawaty BINTI Masruki*","kelompok":"KDBG KIRI JALAN","hari":"Rabu","plafond":4000000,"os":880000,"persenSisaOS":"22%","kategoriPersen":"30%"},{"id":"91409006491","nama":"SRI RAHAYU BINTI SUMA*","kelompok":"KDBG MERDEKA","hari":"Rabu","plafond":4000000,"os":1520000,"persenSisaOS":"38%","kategoriPersen":"40%"},{"id":"91409002297","nama":"SOPI BINTI SAYA*","kelompok":"KEDUNGBANTENG JAYA","hari":"Rabu","plafond":3000000,"os":300000,"persenSisaOS":"10%","kategoriPersen":"10%"},{"id":"91409001270","nama":"TRI LUKI PRAYANTI BINTI DARKI*","kelompok":"KEDUNGBANTENG JAYA","hari":"Rabu","plafond":7000000,"os":938860,"persenSisaOS":"13.41%","kategoriPersen":"20%"},{"id":"91409006992","nama":"Darkini BINTI Taba*","kelompok":"KEDUNGBANTENG JAYA","hari":"Rabu","plafond":3000000,"os":900000,"persenSisaOS":"30%","kategoriPersen":"30%"},{"id":"91409001266","nama":"SUKIRAH BINTI DAMU*","kelompok":"KEDUNGBANTENG JAYA","hari":"Rabu","plafond":6000000,"os":2160000,"persenSisaOS":"36%","kategoriPersen":"40%"},{"id":"91409004926","nama":"Tri wilarsih BINTI Mulyad*","kelompok":"KEDUNGBANTENG JAYA 2","hari":"Rabu","plafond":2000000,"os":120000,"persenSisaOS":"6%","kategoriPersen":"10%"},{"id":"91409002320","nama":"WATNI BINTI RUYA*","kelompok":"KEDUNGBANTENG JAYA 2","hari":"Rabu","plafond":4000000,"os":1120000,"persenSisaOS":"28%","kategoriPersen":"30%"},{"id":"91409002543","nama":"TARMINAH BINTI KANA*","kelompok":"KEDUNGBANTENG JAYA 2","hari":"Rabu","plafond":4000000,"os":1120000,"persenSisaOS":"28%","kategoriPersen":"30%"},{"id":"91409005545","nama":"Siti marikoh BINTI KANAP*","kelompok":"KEDUNGBANTENG JAYA 2","hari":"Rabu","plafond":4000000,"os":1200000,"persenSisaOS":"30%","kategoriPersen":"30%"},{"id":"91409006899","nama":"Siti rosidah BINTI Rasnya*","kelompok":"KEDUNGBANTENG JAYA 2","hari":"Rabu","plafond":4000000,"os":1280000,"persenSisaOS":"32%","kategoriPersen":"40%"},{"id":"91409001055","nama":"ROIAH BINTI NASDUK*","kelompok":"KEDUNGBANTENG JAYA 2","hari":"Rabu","plafond":4000000,"os":1440000,"persenSisaOS":"36%","kategoriPersen":"40%"},{"id":"91409003866","nama":"DARNINGSIH BINTI Kamd*","kelompok":"KEDUNGBANTENG JAYA 2","hari":"Rabu","plafond":7500000,"os":2149245,"persenSisaOS":"28.66%","kategoriPersen":"30%"},{"id":"91409002237","nama":"TAMIATI BINTI RIBA*","kelompok":"KEDUNGBANTENG JAYA 2","hari":"Rabu","plafond":7500000,"os":2423860,"persenSisaOS":"32.32%","kategoriPersen":"40%"},{"id":"91409001991","nama":"ISMARIYAH BINTI TARYAD*","kelompok":"KEDUNGBANTENG JAYA 3","hari":"Rabu","plafond":5000000,"os":1000000,"persenSisaOS":"20%","kategoriPersen":"20%"},{"id":"91409002238","nama":"LILIS SARI BINTI WART*","kelompok":"KEDUNGBANTENG JAYA 3","hari":"Rabu","plafond":8000000,"os":3031320,"persenSisaOS":"37.89%","kategoriPersen":"40%"},{"id":"90096002826","nama":"Nuryati BINTI Sarya*","kelompok":"KEDUNGBANTENG MDA","hari":"Senin","plafond":8000000,"os":3031320,"persenSisaOS":"37.89%","kategoriPersen":"40%"},{"id":"91409002680","nama":"TARYUNI BINTI KARS*","kelompok":"KEDUNGBANTENG MDA 2","hari":"Senin","plafond":8000000,"os":2550480,"persenSisaOS":"31.88%","kategoriPersen":"40%"},{"id":"91409003767","nama":"SAMIROH BINTI Kusnad*","kelompok":"KEDUNGBANTENG MDA 2","hari":"Senin","plafond":7000000,"os":2240000,"persenSisaOS":"32%","kategoriPersen":"40%"},{"id":"91409006537","nama":"PUJI HASTUTI BINTI Kasnar*","kelompok":"KEDUNGBANTENG PUTAT","hari":"Senin","plafond":3000000,"os":660000,"persenSisaOS":"22%","kategoriPersen":"30%"},{"id":"91409006163","nama":"Endang setiyowati BINTI Darmint*","kelompok":"KEDUNGBANTENG PUTAT","hari":"Senin","plafond":4000000,"os":1120000,"persenSisaOS":"28%","kategoriPersen":"30%"},{"id":"91409003061","nama":"WAITOH BINTI SAHI*","kelompok":"KEDUNGBANTENG PUTAT DUA","hari":"Senin","plafond":8000000,"os":1909360,"persenSisaOS":"23.87%","kategoriPersen":"30%"},{"id":"91409000716","nama":"NOKTITI BINTI KASMUD*","kelompok":"KEDUNGBANTENG PUTAT DUA","hari":"Senin","plafond":6000000,"os":1560000,"persenSisaOS":"26%","kategoriPersen":"30%"},{"id":"91409003502","nama":"KAMILAH Binti SAHI*","kelompok":"KEDUNGBANTENG PUTAT DUA","hari":"Senin","plafond":7000000,"os":1820000,"persenSisaOS":"26%","kategoriPersen":"30%"},{"id":"91409002067","nama":"SRI MULYATI BINTI SUTARM*","kelompok":"KEDUNGBANTENG PUTAT DUA","hari":"Senin","plafond":3000000,"os":1140000,"persenSisaOS":"38%","kategoriPersen":"40%"},{"id":"91409000094","nama":"SAIROH Binti KALI*","kelompok":"KEDUNGBANTENG UTAMA","hari":"Rabu","plafond":4000000,"os":480000,"persenSisaOS":"12%","kategoriPersen":"20%"},{"id":"91409000007","nama":"FITRIAWATI Binti SUHON*","kelompok":"KEDUNGBANTENG UTAMA","hari":"Rabu","plafond":6000000,"os":1373840,"persenSisaOS":"22.9%","kategoriPersen":"30%"},{"id":"91409000390","nama":"DHEWY FEBRIYANTI BINTI SUKIRNO SAKY*","kelompok":"KEDUNGBANTENG UTAMA","hari":"Rabu","plafond":6000000,"os":1560000,"persenSisaOS":"26%","kategoriPersen":"30%"},{"id":"91409006994","nama":"TUMINAH BINTI Tari*","kelompok":"KEDUNGBANTENG UTAMA","hari":"Rabu","plafond":3000000,"os":900000,"persenSisaOS":"30%","kategoriPersen":"30%"},{"id":"91409000011","nama":"RIYANTI Binti SUTON*","kelompok":"KEDUNGBANTENG UTAMA","hari":"Rabu","plafond":10000000,"os":3625918,"persenSisaOS":"36.26%","kategoriPersen":"40%"},{"id":"91409005897","nama":"Suhenti BINTI Raping*","kelompok":"TONGGARA 2","hari":"Kamis","plafond":4000000,"os":400000,"persenSisaOS":"10%","kategoriPersen":"10%"},{"id":"91409004077","nama":"SUCI ARIYANTI SYAWALINI BINTI Darson*","kelompok":"TONGGARA 2","hari":"Kamis","plafond":5500000,"os":638000,"persenSisaOS":"11.6%","kategoriPersen":"20%"},{"id":"91409001412","nama":"LULU KHOMARIYAH BINTI PACHUR*","kelompok":"TONGGARA 2","hari":"Kamis","plafond":7000000,"os":1960000,"persenSisaOS":"28%","kategoriPersen":"30%"},{"id":"91409003433","nama":"Salimah BINTI Subu*","kelompok":"TONGGARA 2","hari":"Kamis","plafond":7000000,"os":2100000,"persenSisaOS":"30%","kategoriPersen":"30%"},{"id":"91409006607","nama":"Ajeng Risqi Pamulia BINTI Sodiki*","kelompok":"TONGGARA MANIS","hari":"Kamis","plafond":5000000,"os":1100000,"persenSisaOS":"22%","kategoriPersen":"30%"},{"id":"91409006068","nama":"Kusparidah BINTI Samsudi*","kelompok":"TONGGARA MANIS","hari":"Kamis","plafond":6500000,"os":1802000,"persenSisaOS":"27.72%","kategoriPersen":"30%"},{"id":"91409006844","nama":"Liana BINTI Tarmuj*","kelompok":"TONGGARA MANIS 2","hari":"Kamis","plafond":5000000,"os":200000,"persenSisaOS":"4%","kategoriPersen":"10%"},{"id":"90098009386","nama":"NURDIYANAH BINTI ABDUL GHON*","kelompok":"TONGGARA MANIS 2","hari":"Kamis","plafond":4000000,"os":160000,"persenSisaOS":"4%","kategoriPersen":"10%"},{"id":"91409006964","nama":"Oktri wulandari BINTI Sudarn*","kelompok":"TONGGARA MANIS 2","hari":"Kamis","plafond":3000000,"os":360000,"persenSisaOS":"12%","kategoriPersen":"20%"},{"id":"91409004236","nama":"Darwati BINTI Amsr*","kelompok":"TONGGARA MANIS 2","hari":"Kamis","plafond":5000000,"os":1400000,"persenSisaOS":"28%","kategoriPersen":"30%"},{"id":"91326002309","nama":"RETNO JUMIATI BINTI SURYATI*","kelompok":"TONGGARA SLAWI 2","hari":"Kamis","plafond":4000000,"os":960000,"persenSisaOS":"24%","kategoriPersen":"30%"},{"id":"91409005838","nama":"ASIYAH BINTI Cata*","kelompok":"TONGGARA SLAWI 2","hari":"Kamis","plafond":5000000,"os":1600000,"persenSisaOS":"32%","kategoriPersen":"40%"},{"id":"91409006895","nama":"SITI MURHAYATI BINTI CAHYON*","kelompok":"TONGGARA SLAWI SPLIT","hari":"Kamis","plafond":5500000,"os":1411500,"persenSisaOS":"25.66%","kategoriPersen":"30%"},{"id":"91409006619","nama":"Komariah BINTI Sudarg*","kelompok":"TONGGARA SLAWI SPLIT","hari":"Kamis","plafond":2500000,"os":750000,"persenSisaOS":"30%","kategoriPersen":"30%"},{"id":"91409007002","nama":"SEPTIANA ANGGRAENI BINTI Raton*","kelompok":"TONGGARA SLAWI SPLIT","hari":"Kamis","plafond":3000000,"os":960000,"persenSisaOS":"32%","kategoriPersen":"40%"},{"id":"91409007008","nama":"Poniroh BINTI Kard*","kelompok":"TONGGARA SLAWI SPLIT","hari":"Kamis","plafond":3000000,"os":1020000,"persenSisaOS":"34%","kategoriPersen":"40%"},{"id":"91409003656","nama":"INDRAWATI BINTI Dirj*","kelompok":"TONGGARA SLAWI SPLIT","hari":"Kamis","plafond":6000000,"os":2280000,"persenSisaOS":"38%","kategoriPersen":"40%"},{"id":"91409006106","nama":"Yumproh nurngaeni BINTI Dul wahi*","kelompok":"TONGGARA SLWI","hari":"Kamis","plafond":4000000,"os":1280000,"persenSisaOS":"32%","kategoriPersen":"40%"},{"id":"91409003789","nama":"HAYATUN BINTI Suritn*","kelompok":"TONGGARA SLWI","hari":"Kamis","plafond":8000000,"os":2289926,"persenSisaOS":"28.62%","kategoriPersen":"30%"}];
+  const OFFICIAL_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQVpcGyjkJSwize__OdpVX6EunScfzhx04w-USA_6kNJgOs0xqKqJ1GJMM2GmyUkdhzz9aYS3jyTJ4J/pub?output=csv";
 
-  let allData = [...DEFAULT_DATA];
+  // Data bawaan 542 nasabah dari bahan baku desember.xlsx (sheet Export)
+  // Format: [id, nama, kelompok, hari, ao, plafond, os, persenSisaOS, kategoriPersen]
+  const RAW_BAHAN_BAKU = [["91409002425","RATINI BINTI SURY*","BLEDO 2","Selasa","Elsa Novita Sari",4000000,640000,"16%","20%"],["91409003910","Siti silvia maharani BINTI Ariyant*","BLEDO 2","Selasa","Elsa Novita Sari",7000000,1477628,"21.11%","30%"],["91409002717","PUJI SETIANI BINTI M SAEFUDI*","BLEDO 3","Selasa","Elsa Novita Sari",5000000,700000,"14%","20%"],["91409006827","DIAN PRAMITA SARI BINTI Nur yant*","BLEDO 3","Selasa","Elsa Novita Sari",4000000,960000,"24%","30%"],["91409006968","Siti umihani BINTI Tarwi*","BLEDO KIDUL 2","Kamis","Elsa Novita Sari",3000000,360000,"12%","20%"],["91409002220","LISA SETIAWATI BINTI KATIN*","BLEDO KIDUL 2","Kamis","Elsa Novita Sari",2500000,550000,"22%","30%"],["91409005637","BAROKAH BINTI Rad*","BLEDO KIDUL 2","Kamis","Elsa Novita Sari",3000000,960000,"32%","40%"],["91409003675","Suimah BINTI Tama*","BLEDO KIDUL 2","Kamis","Elsa Novita Sari",7000000,1477628,"21.11%","30%"],["91409003839","Rohayati BINTI Rasmu*","BLEDO KIDUL 2","Kamis","Elsa Novita Sari",7500000,2717090,"36.23%","40%"],["91409006695","ANANDA LESTARI BINTI RUSD*","BRENGKOK","Selasa","Rindi Antika",4000000,320000,"8%","10%"],["91409006544","KARINA BINTI KASI*","BRENGKOK 2","Selasa","Hilda Febriana",5000000,900000,"18%","20%"],["91409006836","Sinta vianingsih BINTI Subyantor*","BRENGKOK 2","Selasa","Hilda Febriana",7000000,7000000,"100%","40%"],["91409006996","SRIJATI BINTI MARHUSI*","BRENGKOK KULON","Selasa","Rindi Antika",3000000,960000,"32%","40%"],["91409006997","NURHAYATI BINTI Warj*","BRENGKOK KULON","Selasa","Rindi Antika",3000000,960000,"32%","40%"],["91409003785","Perni pita sari BINTI Saki*","BRENGKOK TIMUR","Selasa","Hilda Febriana",6000000,1080000,"18%","20%"],["91409003453","Umiyati BINTI Tarudi*","BRENGKOK TIMUR","Selasa","Hilda Febriana",6500000,2193500,"33.75%","40%"],["91409002803","KARIPAH BINTI DAI*","BRENGKOK WETAN","Selasa","Hilda Febriana",8000000,2289926,"28.62%","40%"],["91409006470","KONAH BINTI NAD*","CAPAR J SASAK","Senin","Sifa Khoerul Janah",5000000,1400000,"28%","30%"],["91409002783","TARUNI Binti DAI*","DERMASUCI BLK","Kamis","Hilda Febriana",2000000,40000,"2%","10%"],["91409003070","SARINAH BINTI SIBRA*","DERMASUCI BLK","Kamis","Hilda Febriana",4000000,880000,"22%","30%"],["91409000629","ENDANG HAYATUN BINTI SUDIR*","DERMASUCI BLK","Kamis","Hilda Febriana",8000000,1041542,"13.02%","20%"],["91282001006","DESI RATNASARI BINTI AGUS SUSANT*","DERMASUCI BLK","Kamis","Hilda Febriana",4000000,1120000,"28%","30%"],["91409006615","WAHIDATUN NISA BINTI SAMSUR*","DERMASUCI BLK","Kamis","Hilda Febriana",5000000,1800000,"36%","40%"],["91409006498","Duwi nur amila sari BINTI Tarmud*","DERMASUCI BLK","Kamis","Hilda Febriana",6000000,2280000,"38%","40%"],["91409004537","Kasri BINTI Darj*","DERMASUCI BLK","Kamis","Hilda Febriana",8000000,1822157,"22.78%","30%"],["91409006572","SRIANITA BINTI Samsudi*","DERMASUCI BLOK D","Kamis","Rinjani Oktaviani",5500000,1632500,"29.68%","30%"],["91409000616","SUNITI BINTI DARS*","DERMASUCI BLOK D","Kamis","Rinjani Oktaviani",8000000,1843080,"23.04%","30%"],["91409003210","Soliha BINTI Darm*","DERMASUCI DUKUH DAWUNG","Kamis","Rinjani Oktaviani",7000000,2555164,"36.5%","40%"],["91409003621","Daryati BINTI Darj*","DERMASUCI GAMADI","Kamis","Rinjani Oktaviani",6000000,240000,"4%","10%"],["91409000605","MULYATI BINTI TARM*","DERMASUCI GAMADI","Kamis","Rinjani Oktaviani",7500000,514865,"6.86%","10%"],["91409002530","SURTI BINTI KARY*","DERMASUCI GAMADI","Kamis","Rinjani Oktaviani",4000000,880000,"22%","30%"],["91409006999","AMI LUTFI BINTI rohidi*","DERMASUCI GAMADI","Kamis","Rinjani Oktaviani",2000000,640000,"32%","40%"],["91409000599","RUPIAH BINTI TARM*","DERMASUCI GAMADI","Kamis","Rinjani Oktaviani",8000000,2445849,"30.57%","40%"],["91409000602","MASRUROH BINTI TARM*","DERMASUCI GAMADI","Kamis","Rinjani Oktaviani",7500000,2857705,"38.1%","40%"],["91409006478","Siti purwati BINTI Casla*","DERMASUCI GER MAWAR","Selasa","Hilda Febriana",6000000,960000,"16%","20%"],["91409003008","Sutriha BINTI Rosid*","DERMASUCI GER MAWAR","Selasa","Hilda Febriana",6000000,1200000,"20%","30%"],["91409006479","Tarilah BINTI Sibra*","DERMASUCI GER MAWAR","Selasa","Hilda Febriana",6000000,6000000,"100%","30%"],["91409002802","RIYANTI BINTI SUGIYANT*","DERMASUCI GER MAWAR","Selasa","Hilda Febriana",5000000,1300000,"26%","30%"],["91409003950","Isnaeni BINTI Rosid*","DERMASUCI GER MAWAR","Selasa","Hilda Febriana",6000000,1836456,"30.61%","40%"],["91409003985","RUPINI BINTI Saha*","DERMASUCI GER MAWAR","Selasa","Hilda Febriana",7000000,2660000,"38%","40%"],["91409000653","SITI SAHIROH BINTI KASNAW*","DERMASUCI GER MAWAR","Selasa","Hilda Febriana",6000000,1535988,"25.6%","30%"],["91409000661","ROMHAYATI BINTI JUR*","DERMASUCI GER MELATI","Selasa","Hilda Febriana",4000000,80000,"2%","10%"],["91409004766","Soluna evo munazah BINTI Mulyad*","DERMASUCI GER MELATI","Selasa","Hilda Febriana",5000000,400000,"8%","10%"],["91409003321","WARTIMAH BINTI JUR*","DERMASUCI GER MELATI","Selasa","Hilda Febriana",8000000,787400,"9.84%","20%"],["91409000654","SAHWINARNI BINTI SUKIRD*","DERMASUCI GER MELATI","Selasa","Hilda Febriana",8000000,2550480,"31.88%","40%"],["91409004737","Tika lestari BINTI Mulyad*","DERMASUCI GER MELATI","Selasa","Hilda Febriana",7500000,1281555,"17.09%","20%"],["91409000668","TRI SUSILOWATI BINTI DARS*","DERMASUCI GER MELATI","Selasa","Hilda Febriana",8500000,3244608,"38.17%","40%"],["91409006960","Rina laela BINTI Suri*","DERMASUCI LOHJINAWI","Selasa","Rindi Antika",3000000,180000,"6%","10%"],["91409006207","Ranti BINTI Rad*","DERMASUCI LOHJINAWI","Selasa","Rindi Antika",6500000,2063000,"31.74%","40%"],["91409005714","Sapriyah BINTI Dulsala*","DERMASUCI LOHJINAWI","Selasa","Rindi Antika",6000000,2280000,"38%","40%"],["91409004126","NELI STIAWATI BINTI Daki*","DERMASUCI PONDOK","Kamis","Hilda Febriana",7000000,1747012,"24.96%","30%"],["91409006751","ELI NURAFIFAH BINTI Daryon*","DERMASUCI RW 4","Kamis","Hilda Febriana",3000000,180000,"6%","10%"],["91409006364","Wasti BINTI Kodi*","DERMASUCI RW 4","Kamis","Hilda Febriana",7000000,700000,"10%","10%"],["91409003029","DARTI BINTI KODI*","DERMASUCI RW 4","Kamis","Hilda Febriana",4000000,960000,"24%","30%"],["91409006716","Wahyuni indri lestari BINTI Warn*","DERMASUCI RW 4","Kamis","Hilda Febriana",5000000,1700000,"34%","40%"],["91409003031","TARINI BINTI WASA*","DERMASUCI RW 4","Kamis","Hilda Febriana",7500000,1984015,"26.45%","30%"],["91409000671","WASTINAH BINTI DAI*","DERMASUCI SYAHDU","Selasa","Rindi Antika",6000000,184600,"3.08%","10%"],["91409003137","Taronah BINTI Joha*","DERMASUCI SYAHDU","Selasa","Rindi Antika",6000000,1200000,"20%","30%"],["91409001981","KORIAH BINTI TARY*","DERMASUCI SYAHDU","Selasa","Rindi Antika",9000000,9000000,"100%","30%"],["91409002592","TONY PARIKHA BINTI RAJUK*","DK JATI BARAT SLWI","Rabu","Riyanti Nafisaputri",5000000,300000,"6%","10%"],["91409003723","VITRI IKARIYANI BINTI Yati*","DK JATI BARAT SLWI","Rabu","Riyanti Nafisaputri",4000000,720000,"18%","20%"],["90096002491","KUSANAH Binti RATM*","DK JATI BARAT SLWI","Rabu","Riyanti Nafisaputri",6000000,1920000,"32%","40%"],["90096003915","Suniti BINTI Kana*","DK JATI IRMA","Rabu","Elsa Novita Sari",6000000,720000,"12%","20%"],["91409006773","Endang Astuti BINTI Waj*","DK JATI IRMA","Rabu","Elsa Novita Sari",3000000,360000,"12%","20%"],["91409003711","Sumarti BINTI Wasju*","DK JATI IRMA","Rabu","Elsa Novita Sari",4000000,720000,"18%","20%"],["90096003917","SRI YANTI Binti SUPARD*","DK JATI IRMA","Rabu","Elsa Novita Sari",6000000,1680000,"28%","30%"],["91409001226","RIHANAH BINTI NURSI*","DK JATI IRMA","Rabu","Elsa Novita Sari",6000000,2280000,"38%","40%"],["91409003447","NUR AZIZAH BINTI Sarnad*","DK JATI MAGHFROH SLWI","Rabu","Elsa Novita Sari",6000000,960000,"16%","20%"],["91409001562","IRMA SAFITRI BINTI SUTRISN*","DK JATI MAGHFROH SLWI","Rabu","Elsa Novita Sari",6000000,1080000,"18%","20%"],["91409006981","Sunarti BINTI Sukarj*","DK JATI MAGHFROH SLWI","Rabu","Elsa Novita Sari",3000000,600000,"20%","20%"],["91409006242","Suci supriyati BINTI Sator*","DK JATI MAGHFROH SLWI","Rabu","Elsa Novita Sari",6000000,1440000,"24%","30%"],["91409003930","Kapsah BINTI Pain*","DK JATI MAGHFROH SLWI","Rabu","Elsa Novita Sari",7000000,2800000,"40%","40%"],["91409000734","SUAENI BINTI DARS*","DK JATI MANDIRI","Rabu","Riyanti Nafisaputri",4000000,400000,"10%","10%"],["91409006573","TOATI BINTI SALE*","DK JATI MANDIRI","Rabu","Riyanti Nafisaputri",2500000,350000,"14%","20%"],["91409002133","KHOLIPAH BINTI TOYI*","DK JATI MANDIRI","Rabu","Riyanti Nafisaputri",6000000,2280000,"38%","40%"],["91409003074","YANTI MUSLICHA BINTI KASI*","DK JATI MAWAR 1","Selasa","Riyanti Nafisaputri",5000000,800000,"16%","20%"],["91409005345","Sri wulandari BINTI Datu*","DK JATI MAWAR 1","Selasa","Riyanti Nafisaputri",6000000,1115064,"18.58%","20%"],["91409006975","Juharsih BINTI Sakwi*","DK JATI MAWAR 2","Selasa","Riyanti Nafisaputri",3000000,480000,"16%","20%"],["91409002438","FATIHATUN BINTI JAI*","DK JATI MAWAR 2","Selasa","Riyanti Nafisaputri",0,0,"0%","30%"],["90096002593","SRI WINARTI Binti WATN*","DK JATI MOON","Rabu","Riyanti Nafisaputri",6500000,2324000,"35.75%","40%"],["91409006857","RUMINI BINTI KASA*","DK JATI WETAN 2","Selasa","Krisna Adi Satrio",4000000,4000000,"100%","20%"],["91409006639","Sarilah BINTI Suri*","DK JATI WETAN 2","Selasa","Krisna Adi Satrio",4000000,1040000,"26%","30%"],["91409000489","NURYATI BINTI TARMID*","DK JATI WETAN 3","Selasa","Krisna Adi Satrio",8000000,731696,"9.15%","10%"],["90096000102","WASRIAH Binti WARJ*","DK JATI WETAN 3","Selasa","Krisna Adi Satrio",7000000,1540000,"22%","30%"],["91409004889","Sri Mulyati BINTI Sahur*","DK JATI WETAN 3","Selasa","Krisna Adi Satrio",6000000,1920000,"32%","40%"],["91409006115","Putri Destiar BINTI Khoti*","DK JATI WETAN 3","Selasa","Krisna Adi Satrio",7000000,1342936,"19.18%","20%"],["90096000101","KOMISRI Binti RATM*","DK JATI WETAN 3","Selasa","Krisna Adi Satrio",10000000,3819072,"38.19%","40%"],["91409002569","TARINI BINTI SURYA*","DK JATI WETAN -SLWI","Selasa","Krisna Adi Satrio",5500000,85500,"1.55%","10%"],["90096003324","YULI SRI YANTI Binti KASRI*","DK JATI WETAN -SLWI","Selasa","Krisna Adi Satrio",5000000,200000,"4%","10%"],["91409006792","Nely rahanti BINTI Daryon*","DK JATI WETAN -SLWI","Selasa","Krisna Adi Satrio",5000000,5000000,"100%","20%"],["90096002597","NUR EKAWATI Binti DATU*","DK JATI WETAN -SLWI","Selasa","Krisna Adi Satrio",6000000,1440000,"24%","30%"],["91409002597","KHOTIMAH BINTI SUYU*","DK JATI WETAN -SLWI","Selasa","Krisna Adi Satrio",5000000,1500000,"30%","40%"],["91409001370","WAHYUNINGSIH BINTI SURI*","DK JATI WETAN -SLWI","Selasa","Krisna Adi Satrio",10000000,3046456,"30.46%","40%"],["91409006860","Siti haryati BINTI Karsi*","DSC CIRAOS","Kamis","Rinjani Oktaviani",4000000,720000,"18%","20%"],["91409006874","Sri laelatul mahfiroh BINTI Akhsanudi*","DSC CIRAOS","Kamis","Rinjani Oktaviani",4000000,1280000,"32%","40%"],["91409002630","MARIATUN BINTI NUR*","DUKU JAHA 2","Selasa","Robi Rizal Muttaqin",2000000,200000,"10%","20%"],["91409003332","NORMA SUGIARTI BINTI SUPAND*","DUKU JAHA 2","Selasa","Robi Rizal Muttaqin",4000000,640000,"16%","20%"],["91409001911","RASIH BINTI TASE*","DUKU JAHA 2","Selasa","Robi Rizal Muttaqin",4000000,1040000,"26%","30%"],["91409001977","WALIHATUN BINTI NAL*","DUKU JAHA 2","Selasa","Robi Rizal Muttaqin",4000000,1040000,"26%","30%"],["91409002718","ROPIAH Binti SAI*","DUKU JAHA 2","Selasa","Robi Rizal Muttaqin",3000000,900000,"30%","40%"],["91409003534","Rusmi BINTI WASA*","DUKU JAHA 2","Selasa","Robi Rizal Muttaqin",6000000,1920000,"32%","40%"],["90096000312","TARINI Binti TARYON*","DUKU JAHA 2","Selasa","Robi Rizal Muttaqin",8000000,3074464,"38.43%","40%"],["91409001551","JAETUN BINTI NABAR*","DUKU JAHA SIMPANG TIGA","Selasa","Robi Rizal Muttaqin",5000000,5000000,"100%","10%"],["91409003469","Titin purwanti BINTI Kasmur*","DUKU JAHA SIMPANG TIGA","Selasa","Robi Rizal Muttaqin",6000000,1320000,"22%","30%"],["91409006392","SITI NURCHALIMAH BINTI RAB*","DUKU JAHA SIMPANG TIGA","Selasa","Robi Rizal Muttaqin",5000000,1100000,"22%","30%"],["91409001362","SITI BAROKAH BINTI JAI*","DUKU JAHA SIMPANG TIGA","Selasa","Robi Rizal Muttaqin",4000000,960000,"24%","30%"],["91409002103","WARIMI BINTI PAIN*","DUKU JAHA SIMPANG TIGA","Selasa","Robi Rizal Muttaqin",4000000,1520000,"38%","40%"],["91409002621","KASMIRAH BINTI SAYON*","DUKU JAHA SIMPANG TIGA","Selasa","Robi Rizal Muttaqin",6000000,2280000,"38%","40%"],["91409004734","Tarmini BINTI Suya*","DUKUH MARGAJAYA","Selasa","Riyanti Nafisaputri",7000000,1260000,"18%","20%"],["91409001531","RAHAYU BINTI WIJA*","DUKUH MARGAJAYA","Selasa","Riyanti Nafisaputri",6000000,1560000,"26%","30%"],["91409005983","Wiwit widyawati BINTI Sanad*","DUKUH MARGAJAYA","Selasa","Riyanti Nafisaputri",6000000,1920000,"32%","40%"],["91409006623","ANGGI SAFITRI UGI BINTI MARYON*","DUKUH MARGAJAYA","Selasa","Riyanti Nafisaputri",4000000,1280000,"32%","40%"],["91409001069","DANISAH BINTI WARTA*","DUKUH MARGAJAYA","Selasa","Riyanti Nafisaputri",7500000,2716090,"36.21%","40%"],["91409005796","DEA ANA TASYA BINTI Pachroj*","DUKUH PUNCAK JAYA","Kamis","Sifa Khoerul Janah",4000000,1120000,"28%","30%"],["91409000075","WARIPAH Binti RASBI*","DUKUH PUNCAK SLEBEW","Kamis","Sifa Khoerul Janah",5000000,1800000,"36%","40%"],["91409000746","WASTIAH BINTI TAWI*","DUKUHJATI MELATI","Selasa","Krisna Adi Satrio",0,0,"0%","10%"],["91409006722","Tamaroh BINTI Hasyi*","DUKUHJATI MELATI","Selasa","Krisna Adi Satrio",5000000,1300000,"26%","30%"],["91409006687","Yuli ekasari BINTI Rada*","DUKUHJATI MELATI","Selasa","Krisna Adi Satrio",5000000,1500000,"30%","40%"],["91409000932","SITI KURNIASIH BINTI DUA*","DUKUHJATI MELATI","Selasa","Krisna Adi Satrio",8000000,1227388,"15.34%","20%"],["91409004289","SANIDAH BINTI Tarmid*","DUKUHJATI MELATI","Selasa","Krisna Adi Satrio",6000000,998756,"16.65%","20%"],["91409006390","Baedah BINTI Toyi*","DUKUHJATI MELATI 2","Selasa","Krisna Adi Satrio",3000000,480000,"16%","20%"],["91409001621","USWATUN KHASANAH BINTI DUKR*","DUKUHJATI MELATI 2","Selasa","Krisna Adi Satrio",8000000,1689157,"21.11%","30%"],["91409000523","SUMARNI BINTI SARI*","DUKUJATI DEDATURA","Rabu","Riyanti Nafisaputri",6000000,1080000,"18%","20%"],["91409003247","Supriyatin BINTI Muhamad dimyat*","DUKUJATI DEDATURA","Rabu","Riyanti Nafisaputri",4000000,880000,"22%","30%"],["91409001931","DE AJENG KUSUMA BINTI SARIFUDI*","DUKUJATI DEDATURA","Rabu","Riyanti Nafisaputri",8000000,2229920,"27.87%","30%"],["91409006991","EFRI YUNI KARTIKA BINTI Suhart*","DUKUJATI DEDATURA","Rabu","Riyanti Nafisaputri",3000000,780000,"26%","30%"],["91409001866","Ropiah BINTI Kasi*","DUKUJATI DEDATURA","Rabu","Riyanti Nafisaputri",7000000,2016396,"28.81%","30%"],["91409001435","DIKARI LAELATUN BINTI SODIKI*","DUKUJATI DEDATURA","Rabu","Riyanti Nafisaputri",8000000,2913618,"36.42%","40%"],["91409003378","DARYATI BINTI Kasi*","DUKUJATI MUSHOLLA","Rabu","Krisna Adi Satrio",4000000,640000,"16%","20%"],["91409006890","Sarinten BINTI Ruswa*","DUKUJATI MUSHOLLA","Rabu","Krisna Adi Satrio",4000000,960000,"24%","30%"],["91409003045","WASIRAH BINTI SALYAD*","DUKUJATI MUSHOLLA","Rabu","Krisna Adi Satrio",7500000,1860015,"24.8%","30%"],["91409003432","Kamilah BINTI Tasri*","DUKUJATI MUSHOLLA","Rabu","Krisna Adi Satrio",7500000,2130630,"28.41%","30%"],["91409006366","FITROH AULIA MIZANAH BINTI IMAM BAJUR*","JATILABA 2A","Selasa","Elsa Novita Sari",5000000,900000,"18%","20%"],["91409006568","Sulistri apriyani BINTI Maskur*","JATILABA 3","Selasa","Elsa Novita Sari",4000000,720000,"18%","20%"],["91409005921","Darwi BINTI Wart*","JATILABA 3","Selasa","Elsa Novita Sari",7000000,1540000,"22%","30%"],["91409006567","Tugini BINTI Wart*","JATILABA 3","Selasa","Elsa Novita Sari",5500000,1190500,"21.65%","30%"],["91409002466","SUTIRAH BINTI BAKR*","JATILABA 3","Selasa","Elsa Novita Sari",5000000,1300000,"26%","30%"],["91409000692","WAENI BINTI TENY*","JATILABA 3","Selasa","Elsa Novita Sari",4000000,1120000,"28%","30%"],["91409001241","TRI MURTI BINTI SUDARY*","JATILABA 3","Selasa","Elsa Novita Sari",4000000,1520000,"38%","40%"],["90096003367","DIAN SUSILOWATI Binti SUTRISN*","JATILABA LILY","Kamis","Tia Intan Wulandari",3000000,840000,"28%","30%"],["91409002685","PRISMA ADEYA PUTRI BINTI AD*","JATILABA LILY","Kamis","Tia Intan Wulandari",5000000,1500000,"30%","30%"],["91409003062","WARKONAH BINTI SAJA*","JATILABA LILY","Kamis","Tia Intan Wulandari",4000000,1280000,"32%","40%"],["91409002694","RIANA BINTI SAHR*","JATILABA LILY","Kamis","Tia Intan Wulandari",4000000,1520000,"38%","40%"],["91409002484","Siti jumiati BINTI Kars*","JATILABA LILY","Kamis","Tia Intan Wulandari",5000000,2000000,"40%","40%"],["90096001638","SUMITI Binti KARG*","JATILABA RW 1 SLWI","Kamis","Tia Intan Wulandari",5000000,900000,"18%","20%"],["91409001076","NUR LAELA BINTI DART*","JATILABA RW 2","Kamis","Tia Intan Wulandari",7000000,980000,"14%","20%"],["91409001863","ENDANG SETIA MUNINGKAH BINTI ACHMA*","JATILABA RW 2","Kamis","Tia Intan Wulandari",5000000,700000,"14%","20%"],["91409006861","Uswatun hasanah BINTI Abdul azi*","JATILABA RW 2","Kamis","Tia Intan Wulandari",2500000,600000,"24%","30%"],["91409006811","Erna ratna sari BINTI Achma*","JATILABA RW 2","Kamis","Tia Intan Wulandari",3000000,780000,"26%","30%"],["91409006928","Ary purwandari BINTI Daliy*","JATILABA RW 2","Kamis","Tia Intan Wulandari",5000000,1900000,"38%","40%"],["91409001707","TATUN BINTI SANUR*","JATILABA RW 2","Kamis","Tia Intan Wulandari",5000000,2000000,"40%","40%"],["91409001783","TANTI HASTUTI BINTI TASIR RAHARJ*","JATILABA RW 2","Kamis","Tia Intan Wulandari",6000000,2400000,"40%","40%"],["91409006831","Solehah BINTI Musli*","JATILABA RW 2","Kamis","Tia Intan Wulandari",3000000,960000,"32%","40%"],["91409000393","ROSIDAH BINTI ROHI*","KALISUSUH ARUMI","Selasa","Robi Rizal Muttaqin",5000000,1700000,"34%","40%"],["91409006217","Sukimah BINTI Sarn*","KALISUSUH JAYA","Selasa","Robi Rizal Muttaqin",4000000,4000000,"100%","20%"],["91409001812","TAWES BINTI KANT*","KALISUSUH JAYA","Selasa","Robi Rizal Muttaqin",8000000,1749080,"21.86%","30%"],["91409001830","SUSI WAHYUNINGSIH BINTI DART*","KALISUSUH JAYA","Selasa","Robi Rizal Muttaqin",7000000,2240000,"32%","40%"],["91409003836","Sunipah BINTI Dal*","KALISUSUH JAYA","Selasa","Robi Rizal Muttaqin",5000000,1900000,"38%","40%"],["91409002839","Warsiti BINTI Dart*","KALISUSUH JAYA 2","Selasa","Robi Rizal Muttaqin",6000000,600000,"10%","20%"],["91409006637","Suniti BINTI Waja*","KALISUSUH JAYA 2","Selasa","Robi Rizal Muttaqin",2000000,320000,"16%","20%"],["91409004078","SARTIYAH BINTI Parto senton*","KALISUSUH JAYA 2","Selasa","Robi Rizal Muttaqin",5000000,900000,"18%","20%"],["91409006394","Siti rohimi BINTI Karyon*","KALISUSUH JAYA 2","Selasa","Robi Rizal Muttaqin",5000000,1100000,"22%","30%"],["91409000121","KASIH Binti SARYAD (ALM*","KALISUSUH JAYA 2","Selasa","Robi Rizal Muttaqin",5000000,1800000,"36%","40%"],["91409005261","Ranti BINTI Sutr*","KALISUSUH JAYA 2","Selasa","Robi Rizal Muttaqin",7000000,2660000,"38%","40%"],["91409005292","Tarisah BINTI Sutr*","KALISUSUH JAYA 2","Selasa","Robi Rizal Muttaqin",5000000,1900000,"38%","40%"],["91409001904","TATI NURKHAYATI BINTI SURAHMA*","KALISUSUH JAYA 2","Selasa","Robi Rizal Muttaqin",9500000,1637622,"17.24%","20%"],["91409002642","SUNARTI BINTI KUSMAD*","KALISUSUH JAYA 2","Selasa","Robi Rizal Muttaqin",7500000,1984015,"26.45%","30%"],["91409004956","Siti Mutmainah BINTI Rati*","KALISUSUH SAMBO","Selasa","Robi Rizal Muttaqin",7000000,1120000,"16%","20%"],["91409002977","NUR LAELA BINTI GOFI*","KALISUSUH SURYA","Selasa","kum",6000000,1560000,"26%","30%"],["91409002059","SIRYATI BINTI RADU*","KARANG MALANG DAMAI 2","Rabu","Sifa Khoerul Janah",6000000,1320000,"22%","30%"],["91409006656","Ika novianasari BINTI Tarson*","KARANG MALANG JAERAH","Selasa","Hilda Febriana",5000000,400000,"8%","10%"],["91409003963","TETI TRIYANA BINTI Waja*","KARANG MALANG JAERAH","Selasa","Hilda Febriana",3000000,600000,"20%","30%"],["91409004303","Riska tri juliyati BINTI MAKMU*","KARANG MALANG JAERAH","Selasa","Hilda Febriana",7500000,2570475,"34.27%","40%"],["91409006685","Dwi jayanti BINTI Dirj*","KARANG MALANG NASELI","Senin","Rindi Antika",6000000,1920000,"32%","40%"],["91409006109","Raswi BINTI Sanamert*","KARANG MALANG NASELI","Senin","Rindi Antika",8000000,2765309,"34.57%","40%"],["91409000912","ULIYAH BINTI TOM*","KARANG MALANG PISANG SUSU","Selasa","Hilda Febriana",0,0,"0%","10%"],["91409001072","KONIDAH BINTI RAJI*","KARANG MALANG PISANG SUSU","Selasa","Hilda Febriana",5000000,300000,"6%","10%"],["91409001715","SITI NUR KHIKMAH BINTI TARYON*","KARANG MALANG PISANG SUSU","Selasa","Hilda Febriana",3000000,1080000,"36%","40%"],["91409003235","SAMIRAH BINTI DAU*","KARANG MALANG POJOK","Selasa","Tia Intan Wulandari",4000000,1360000,"34%","40%"],["91409001668","RISNA CANIA BINTI JUNAID*","KARANG MALANG POJOK 2","Selasa","Tia Intan Wulandari",5000000,500000,"10%","20%"],["91409001343","SRI UTAMI ASIH BINTI HARJ*","KARANG MALANG POJOK SPLIT","Selasa","Tia Intan Wulandari",6000000,240000,"4%","10%"],["91409002609","YULI ARISTA BINTI AKSA*","KARANG MALANG SEJAHTERA","Selasa","Tia Intan Wulandari",6000000,600000,"10%","20%"],["91409003002","SITI MAKHYATI BINTI KANA*","KARANG MALANG SEJAHTERA","Selasa","Tia Intan Wulandari",2000000,640000,"32%","40%"],["91409003382","SITI NURINAYAH BINTI SULAM TAUFI*","KARANG MALANG SENJA","Rabu","Rindi Antika",3000000,780000,"26%","30%"],["91409002339","NUROKHMAH BINTI WAG*","KARANG MALANG -SLWI","Senin","Hilda Febriana",4000000,400000,"10%","10%"],["91409000933","SRI WATI BINTI TAKRON*","KARANG MALANG -SLWI","Senin","Hilda Febriana",4000000,560000,"14%","20%"],["90096002801","ROSILAH Binti BASI*","KARANG MALANG -SLWI","Senin","Hilda Febriana",7000000,2240000,"32%","40%"],["91409002435","SRI KHANAH BINTI SUPARD*","KARANG MALANG -SLWI","Senin","Hilda Febriana",5000000,1700000,"34%","40%"],["91409004350","DEVI FITRIA BINTI SUYITN*","KARANGANYAR CANTIK","Senin","Sifa Khoerul Janah",5000000,1100000,"22%","30%"],["91409006853","Tri apriyani BINTI Wary*","KARANGANYAR CANTIK","Senin","Sifa Khoerul Janah",5000000,1200000,"24%","30%"],["91409003283","DEWI MUGIYATI BINTI RATM*","KARANGANYAR CANTIK","Senin","Sifa Khoerul Janah",7000000,1820000,"26%","30%"],["91409003957","SITI MUAWANAH BINTI Raja*","KARANGANYAR CANTIK","Senin","Sifa Khoerul Janah",4000000,1040000,"26%","30%"],["91409002213","TRI PUJIATI BINTI MUKASA*","KARANGANYAR INDAH","Rabu","Hilda Febriana",3000000,1140000,"38%","40%"],["91409004168","SUSILO MAYA BINTI RATON*","KARANGANYAR INDAH","Rabu","Hilda Febriana",3000000,1140000,"38%","40%"],["91409005434","Ananda tresna abelia BINTI Rakima*","KARANGANYAR KS","Rabu","Rinjani Oktaviani",7000000,1400000,"20%","20%"],["91409000978","WAETUN BINTI RAI*","KARANGANYAR KS","Rabu","Rinjani Oktaviani",7000000,2660000,"38%","40%"],["91409003407","Sumiyati BINTI Nurhad*","KARANGANYAR MAWAR","Rabu","Rinjani Oktaviani",3000000,180000,"6%","10%"],["91409006706","Esta dewi susanti BINTI Dama*","KARANGANYAR MAWAR","Rabu","Rinjani Oktaviani",5000000,500000,"10%","10%"],["91409005421","Eli saputri BINTI Dars*","KARANGANYAR MAWAR","Rabu","Rinjani Oktaviani",5000000,1100000,"22%","30%"],["91409001260","MIFTAH KHAIRANI BINTI ACHMAD MUCHAEIMI*","KARANGANYAR PM 1","Kamis","Tia Intan Wulandari",6000000,840000,"14%","20%"],["91409001807","DIAH MARTIATI BINTI WARJ*","KARANGANYAR PM 1","Kamis","Tia Intan Wulandari",6000000,840000,"14%","20%"],["90096003544","DARKIMAH Binti SAMALU*","KARANGANYAR RW 5","Senin","Sifa Khoerul Janah",4000000,1120000,"28%","30%"],["90096001650","JAETUN Binti NART*","KARANGANYAR RW 5","Senin","Sifa Khoerul Janah",5000000,1500000,"30%","30%"],["91409006756","ENI SUKAESIH BINTI Suwahyon*","KARANGANYAR SAYUR","Rabu","Rinjani Oktaviani",4000000,240000,"6%","10%"],["91409006606","Rochmah BINTI Rosba*","KARANGANYAR SAYUR","Rabu","Rinjani Oktaviani",4000000,720000,"18%","20%"],["91409003582","ENDANG SUSILOWATI BINTI NASOR*","KARANGANYAR SAYUR","Rabu","Rinjani Oktaviani",3000000,780000,"26%","30%"],["91409006873","Ambar fatmawati BINTI Muhamad tobii*","KARANGANYAR SAYUR","Rabu","Rinjani Oktaviani",5500000,1522000,"27.67%","30%"],["91409000897","TARMI BINTI DARN*","KARANGANYAR SAYUR","Rabu","Rinjani Oktaviani",6000000,1920000,"32%","40%"],["91409004038","Sri Handayani BINTI Mai*","KARANGANYAR SAYUR","Rabu","Rinjani Oktaviani",5000000,1600000,"32%","40%"],["91409002360","SHELVIA PUTRIANA HERMAN BINTI SUPARMA*","KARANGANYAR SAYUR","Rabu","Rinjani Oktaviani",6000000,1812912,"30.22%","40%"],["91409006828","DARSINAH BINTI SLAME*","KARANGLO 2","Senin","Robi Rizal Muttaqin",7000000,1540000,"22%","30%"],["91409002334","SRI ALFIAH BINTI WARJ*","KARANGLO 2","Senin","Robi Rizal Muttaqin",4000000,960000,"24%","30%"],["91409006986","Devid lusia vera anggarina BINTI Agus suyant*","KARANGLO 2","Senin","Robi Rizal Muttaqin",3000000,780000,"26%","30%"],["91409006834","ROKHILAH BINTI KASMU*","KARANGLO 2","Senin","Robi Rizal Muttaqin",5000000,1900000,"38%","40%"],["91409004264","RUNTAH BINTI Kastur*","KARANGLO 2","Senin","Robi Rizal Muttaqin",2500000,1000000,"40%","40%"],["91409001727","DIYANTI BINTI USMA*","KARANGLO MUSAFIR","Senin","Elsa Novita Sari",5000000,1300000,"26%","30%"],["91409006436","Komisah BINTI Suyad*","KARANGLO MUSAFIR","Senin","Elsa Novita Sari",3000000,960000,"32%","40%"],["91409003386","Koriyah BINTI Waja*","KARANGMALANG DAMAI","Rabu","Sifa Khoerul Janah",7000000,1680000,"24%","30%"],["91409001018","PONIMAH BINTI SADNAW*","KARANGMALANG DAMAI","Rabu","Sifa Khoerul Janah",2500000,1000000,"40%","40%"],["91409001033","RODAH BINTI WAJA*","KARANGMALANG KULON","Senin","Rindi Antika",2000000,400000,"20%","20%"],["91409003246","Tanti yosepa BINTI Sad*","KARANGMALANG KULON","Senin","Rindi Antika",5000000,1000000,"20%","20%"],["91409001004","SUPATMAH BINTI ROHAD*","KARANGMALANG KULON","Senin","Rindi Antika",7000000,1612320,"23.03%","30%"],["91409000991","KAPSAH BINTI SUGEN*","KARANGMALANG KULON","Senin","Rindi Antika",8000000,2766618,"34.58%","40%"],["91409006558","Tati mulyati BINTI Djadjul*","KARANGMALANG LUNATIK","Senin","Rindi Antika",4000000,400000,"10%","10%"],["91409004207","WARI BINTI Carn*","KARANGMALANG PERMAI","Selasa","Hilda Febriana",4000000,240000,"6%","10%"],["91409006809","TARI BINTI KARME*","KARANGMALANG PERMAI","Selasa","Hilda Febriana",4000000,1040000,"26%","30%"],["91409002563","RAHAYU BINTI RUSTON*","KARANGMALANG PERMAI","Selasa","Hilda Febriana",4000000,1200000,"30%","40%"],["91409004502","Egi dia sapitri BINTI Suny*","KARANGMALANG PERMAI","Selasa","Hilda Febriana",6000000,1580296,"26.34%","30%"],["91409001132","WARINAH BINTI SURTAM*","KARANGMALANG PERMAI 2","Selasa","Hilda Febriana",2000000,360000,"18%","20%"],["91409004163","TURSINAH BINTI Badru*","KARANGMALANG PERMAI 2","Selasa","Hilda Febriana",7000000,1540000,"22%","30%"],["91409001135","WANIYATI BINTI TANYA*","KARANGMALANG PERMAI 2","Selasa","Hilda Febriana",8000000,1909360,"23.87%","30%"],["90096003831","PITRIYAH BINTI KARYON*","KARANGMALANG SELATAN","Senin","Hilda Febriana",5000000,300000,"6%","10%"],["91409000883","SARIPAH BINTI RAD*","KARANGMALANG SELATAN","Senin","Hilda Febriana",5000000,1500000,"30%","30%"],["91409000548","SITI INAYAH BINTI JARIMI*","KARANGMALANG SELATAN","Senin","Hilda Febriana",7000000,1875852,"26.8%","30%"],["91409003781","Berliana riry rahmawaty BINTI Surahma*","KARANGMALANG SELATAN","Senin","Hilda Febriana",6000000,2345644,"39.09%","40%"],["91409000227","TOINAH BINTI TASLA*","KARANGMALANG TENGAH SLWI","Senin","Rindi Antika",7000000,560000,"8%","10%"],["91409003995","SOPIYAH BINTI Sahi*","KARANGMALANG TENGAH SLWI","Senin","Rindi Antika",7000000,840000,"12%","20%"],["91409006605","SUSILOWATI BINTI SUTA*","KARANGMALANG TENGAH SLWI","Senin","Rindi Antika",5000000,1000000,"20%","20%"],["90096003477","ANI SILVANA Binti TARJON*","KARANGMALANG TENGAH SLWI","Senin","Rindi Antika",6000000,2400000,"40%","40%"],["91409002997","YUNANI ARISTA BINTI TOM*","KARANGMALANG WACANA","Selasa","Hilda Febriana",8000000,8000000,"100%","10%"],["91409003131","Mafrikha BINTI Sagri*","KARANGMALANG WACANA","Selasa","Hilda Febriana",5000000,1000000,"20%","30%"],["91409001797","Sumarti BINTI SARN*","KARANGMALANG WACANA","Selasa","Hilda Febriana",6000000,2040000,"34%","40%"],["91409006738","Kusmirah BINTI Durma*","KARANGMANGU BTN","Kamis","Rindi Antika",5000000,1400000,"28%","30%"],["91409006427","SITI SALIMAH BINTI JAJUL*","KARANGMANGU BTN","Kamis","Rindi Antika",5000000,1500000,"30%","30%"],["91409006998","Wiwik fitri asih BINTI Machmud*","KARANGMANGU BTN","Kamis","Rindi Antika",3000000,960000,"32%","40%"],["91409004551","Ristianingsih BINTI Durta*","KARANGMANGU BTN","Kamis","Rindi Antika",5000000,2000000,"40%","40%"],["91409003181","Risyanti BINTI Darm*","KD BANTENG KULON SLWI","Kamis","Krisna Adi Satrio",7000000,140000,"2%","10%"],["91409001253","SETIA RIYANTI BINTI KASA*","KD BANTENG KULON SLWI","Kamis","Krisna Adi Satrio",2500000,600000,"24%","30%"],["91409002337","FANI TRIYANI BINTI SUMIT*","KD BANTENG POLSEK-SLWI","Rabu","Elsa Novita Sari",7000000,1747012,"24.96%","30%"],["91409002244","GEMI SUPRIYATI BINTI KASNAD*","KD BANTENG POLSEK-SLWI","Rabu","Elsa Novita Sari",7000000,2285780,"32.65%","40%"],["91409002500","SITI MARKONAH BINTI TAMJ*","KD BANTENG RAWA SLWI","Senin","Elsa Novita Sari",4000000,720000,"18%","20%"],["91409001838","MUGIARTI BINTI DURYA*","KD BANTENG RAWA SLWI","Senin","Elsa Novita Sari",5000000,1300000,"26%","30%"],["91409000594","DIANA ROVIKO BINTI DASUK*","KD BANTENG RW 2 SLWI","Kamis","Krisna Adi Satrio",5000000,1400000,"28%","30%"],["90096003818","TONIROH Binti KAMI*","KDBG BARAT","Rabu","Robi Rizal Muttaqin",3500000,910000,"26%","30%"],["91409002482","KARITI BINTI TAWA*","KDBG BARAT","Rabu","Robi Rizal Muttaqin",8000000,2445849,"30.57%","40%"],["91409004189","Arie Ismawaty BINTI Masruki*","KDBG KIRI JALAN","Rabu","Robi Rizal Muttaqin",4000000,880000,"22%","30%"],["91409006491","SRI RAHAYU BINTI SUMA*","KDBG MERDEKA","Rabu","Robi Rizal Muttaqin",4000000,1520000,"38%","40%"],["90096003278","MAANI Binti WARJ*","KEBANDINGAN ANGGREK","Rabu","Tia Intan Wulandari",7000000,1540000,"22%","30%"],["91409001381","KAMITA BINTI WIRJ*","KEBANDINGAN ANGGREK","Rabu","Tia Intan Wulandari",8000000,2229920,"27.87%","30%"],["91409001404","SITI MAROYAH BINTI KAPI*","KEBANDINGAN ANGGREK","Rabu","Tia Intan Wulandari",7000000,1342936,"19.18%","20%"],["91409003463","KASWIYAH BINTI TARA*","KEBANDINGAN JENGGUL","Selasa","Krisna Adi Satrio",2000000,360000,"18%","20%"],["91409001597","WASLIPAH BINTI WART*","KEBANDINGAN KEJORA","Senin","Riyanti Nafisaputri",7000000,980000,"14%","20%"],["91409004726","Rainyah BINTI Kary*","KEBANDINGAN KEJORA","Senin","Riyanti Nafisaputri",4000000,800000,"20%","20%"],["91409001268","SAILAH BINTI DUROKHI*","KEBANDINGAN KEJORA","Senin","Riyanti Nafisaputri",8000000,2069640,"25.87%","30%"],["90812004620","TARSINI BINTI ALM ROBI*","KEBANDINGAN KEJORA","Senin","Riyanti Nafisaputri",5000000,1400000,"28%","30%"],["91409002459","SITI ROJANAH BINTI SANUS*","KEBANDINGAN KEJORA","Senin","Riyanti Nafisaputri",8000000,2229920,"27.87%","30%"],["91409006956","SUHIROH BINTI Suha*","KEBANDINGAN KRONJO","Senin","Rinjani Oktaviani",3000000,120000,"4%","10%"],["91409000485","SRI AENI BINTI RAKWA*","KEBANDINGAN KRONJO","Senin","Rinjani Oktaviani",8000000,2556772,"31.96%","40%"],["91409002481","DARDINI BINTI DRAKMA*","KEBANDINGAN MARGI","Selasa","Krisna Adi Satrio",6000000,1080000,"18%","20%"],["91409006988","Suci widiyastuti BINTI Samiarj*","KEBANDINGAN MARGI","Selasa","Krisna Adi Satrio",3000000,780000,"26%","30%"],["91409006499","Imelda ayu ning tiyas BINTI Rismant*","KEBANDINGAN MARGI","Selasa","Krisna Adi Satrio",6500000,2454500,"37.76%","40%"],["91409006570","SEKAR LINDIYAWATI BINTI HARYANT*","KEBANDINGAN MARGI 2","Selasa","Krisna Adi Satrio",3000000,1140000,"38%","40%"],["91409001822","SOPIYAH BINTI KASMUR*","KEBANDINGAN MAWAR","Selasa","Krisna Adi Satrio",7000000,2240000,"32%","40%"],["91409002410","NUR KHAFIDAH BINTI SUDARY*","KEBANDINGAN MEKAR","Kamis","Riyanti Nafisaputri",5000000,1200000,"24%","30%"],["90096003931","SAIROH Binti RADA*","KEBANDINGAN MEKAR","Kamis","Riyanti Nafisaputri",6000000,1800000,"30%","30%"],["91409002370","SURATMI BINTI DASMA*","KEBANDINGAN MEKAR","Kamis","Riyanti Nafisaputri",6000000,2161836,"36.03%","40%"],["91409000149","ULFATUN Binti KODI*","KEBANDINGAN MELATI","Selasa","Krisna Adi Satrio",9000000,496638,"5.52%","10%"],["91409002688","DEMI BINTI ROJ*","KEBANDINGAN MULIA","Rabu","Tia Intan Wulandari",7000000,1540000,"22%","30%"],["91409000863","BAWON MAULIDA BINTI KARY*","KEBANDINGAN MULIA","Rabu","Tia Intan Wulandari",5500000,1301000,"23.65%","30%"],["91409000864","WARNINGSIH BINTI KARY*","KEBANDINGAN MULIA","Rabu","Tia Intan Wulandari",7000000,1960000,"28%","30%"],["90096000240","WASILAH Binti RANTA*","KEBANDINGAN MULIA","Rabu","Tia Intan Wulandari",6000000,1800000,"30%","30%"],["91409000596","KASANAH BINTI RASD*","KEBANDINGAN MULIA","Rabu","Tia Intan Wulandari",7500000,1690785,"22.54%","30%"],["91409003253","Chafidoh BINTI Dachor*","KEBANDINGAN MULIA 2","Rabu","Tia Intan Wulandari",6000000,840000,"14%","20%"],["91409006985","Five rizki aulia BINTI Taryon*","KEBANDINGAN SENJA","Rabu","Tia Intan Wulandari",3000000,660000,"22%","30%"],["91409001655","NUNI KURNIAWATI BINTI MUKROD*","KEBANDINGAN SENJA","Rabu","Tia Intan Wulandari",7000000,2100000,"30%","30%"],["91409002042","TARYEM BINTI TARBU*","KEBANDINGAN SENJA","Rabu","Tia Intan Wulandari",8000000,2390200,"29.88%","30%"],["91409006210","Siti nurazizah BINTI Darma*","KEBANDINGAN SENJA","Rabu","Tia Intan Wulandari",6000000,1920000,"32%","40%"],["91409001696","VIANA SADINI BINTI PARD*","KEBANDINGAN SLWI","Senin","Riyanti Nafisaputri",8500000,1855960,"21.83%","30%"],["91409003374","Sri hastuti BINTI Suker*","KEBANDINGAN SUMBER","Senin","Rinjani Oktaviani",7000000,1260000,"18%","20%"],["91409001948","NUR KHASANAH BINTI SAKI*","KEBANDINGAN SUMBER","Senin","Rinjani Oktaviani",6000000,1632148,"27.2%","30%"],["91409004200","Siti indah lestari BINTI Dars*","KEBANDINGAN SUMBER","Senin","Rinjani Oktaviani",7000000,2240000,"32%","40%"],["91409000411","PUTRIYANI BINTI RASBI*","KEBANDINGAN SUMBER","Senin","Rinjani Oktaviani",2500000,900000,"36%","40%"],["91409001081","ROHYATI BINTI SARN*","KEBANDINGAN SUMBER 2","Senin","Rinjani Oktaviani",5000000,1100000,"22%","30%"],["91409002327","KOMAYAH BINTI SARN*","KEBANDINGAN SUMBER 2","Senin","Rinjani Oktaviani",2000000,600000,"30%","30%"],["91409007000","Dermasuci  BINTI Suratn*","KEBANDINGAN SUMBER 2","Senin","Rinjani Oktaviani",3000000,1020000,"34%","40%"],["91409000199","SITI TARUNI BINTI SALE*","KEBANDINGAN SUMBER 2","Senin","Rinjani Oktaviani",6000000,2161836,"36.03%","40%"],["91409004227","LINAYANTI BINTI DAI*","KEBANDINGAN TRESNA","Rabu","Krisna Adi Satrio",6000000,360000,"6%","10%"],["91409006732","Robiyah BINTI Suhiry*","KEBANDINGAN TRESNA","Rabu","Krisna Adi Satrio",5000000,1300000,"26%","30%"],["91409002546","Sri mulyani BINTI Idri*","KEBANDINGAN TRESNA 2","Kamis","Riyanti Nafisaputri",8000000,2069640,"25.87%","30%"],["91409001629","SITI FATIROH BINTI SANGI*","KEBANDINGAN TRESNA 2","Kamis","Riyanti Nafisaputri",5000000,1400000,"28%","30%"],["91409001363","WASKINAH BINTI USU*","KEBANDINGAN TRESNA 3","Kamis","Riyanti Nafisaputri",4000000,320000,"8%","10%"],["91409002154","Saidah BINTI Raswa*","KEBANDINGAN TRESNA 3","Kamis","Riyanti Nafisaputri",10000000,2377200,"23.77%","30%"],["91409002512","SUMARTI BINTI SOLIHI*","KEBANDINGAN TRESNA 3","Kamis","Riyanti Nafisaputri",5000000,1200000,"24%","30%"],["91409003372","NURKHOLIPAH BINTI DARN*","KEBANDINGAN TRESNA 3","Kamis","Riyanti Nafisaputri",7000000,1960000,"28%","30%"],["91409002091","NURTIAMAH BINTI WANGU*","KEBANDINGAN TRESNA 3","Kamis","Riyanti Nafisaputri",2000000,800000,"40%","40%"],["91409000757","WASIH BINTI WAG*","KEBANDINGAN WINGKING","Rabu","Tia Intan Wulandari",3000000,960000,"32%","40%"],["91409001336","WASMI BINTI TARJ*","KEBANDINGAN WINGKING","Rabu","Tia Intan Wulandari",5000000,1600000,"32%","40%"],["91409000900","MARYUNAH BINTI SAMA*","KEBANDINGAN WKWKW","Rabu","Tia Intan Wulandari",2000000,280000,"14%","20%"],["91409000980","WATRIYAH BINTI DAKMA*","KEBANDINGAN WKWKW","Rabu","Tia Intan Wulandari",8000000,2069640,"25.87%","30%"],["91409001382","EMI BINTI SAMA*","KEBANDINGAN WKWKW","Rabu","Tia Intan Wulandari",5000000,1600000,"32%","40%"],["91409006598","Badi'ah BINTI Sam'a*","KEBANDINGAN WKWKW","Rabu","Tia Intan Wulandari",2000000,640000,"32%","40%"],["91409006464","Alvia ikmah wati BINTI Daryon*","KEDUNGBANTENG GANG","Kamis","Krisna Adi Satrio",4000000,400000,"10%","10%"],["91409002393","SITI NUR HIDAYATI BINTI SOLE*","KEDUNGBANTENG GANG","Kamis","Krisna Adi Satrio",6500000,1280000,"19.69%","20%"],["91409006624","NININ ALFIONITA BINTI RASIT*","KEDUNGBANTENG GANG","Kamis","Krisna Adi Satrio",5000000,1000000,"20%","20%"],["91409002297","SOPI BINTI SAYA*","KEDUNGBANTENG JAYA","Rabu","Robi Rizal Muttaqin",3000000,300000,"10%","10%"],["91409001270","TRI LUKI PRAYANTI BINTI DARKI*","KEDUNGBANTENG JAYA","Rabu","Robi Rizal Muttaqin",7000000,938860,"13.41%","20%"],["91409006992","Darkini BINTI Taba*","KEDUNGBANTENG JAYA","Rabu","Robi Rizal Muttaqin",3000000,900000,"30%","30%"],["91409001266","SUKIRAH BINTI DAMU*","KEDUNGBANTENG JAYA","Rabu","Robi Rizal Muttaqin",6000000,2160000,"36%","40%"],["91409004926","Tri wilarsih BINTI Mulyad*","KEDUNGBANTENG JAYA 2","Rabu","Robi Rizal Muttaqin",2000000,120000,"6%","10%"],["91409002320","WATNI BINTI RUYA*","KEDUNGBANTENG JAYA 2","Rabu","Robi Rizal Muttaqin",4000000,1120000,"28%","30%"],["91409002543","TARMINAH BINTI KANA*","KEDUNGBANTENG JAYA 2","Rabu","Robi Rizal Muttaqin",4000000,1120000,"28%","30%"],["91409005545","Siti marikoh BINTI KANAP*","KEDUNGBANTENG JAYA 2","Rabu","Robi Rizal Muttaqin",4000000,1200000,"30%","30%"],["91409006899","Siti rosidah BINTI Rasnya*","KEDUNGBANTENG JAYA 2","Rabu","Robi Rizal Muttaqin",4000000,1280000,"32%","40%"],["91409001055","ROIAH BINTI NASDUK*","KEDUNGBANTENG JAYA 2","Rabu","Robi Rizal Muttaqin",4000000,1440000,"36%","40%"],["91409003866","DARNINGSIH BINTI Kamd*","KEDUNGBANTENG JAYA 2","Rabu","Robi Rizal Muttaqin",7500000,2149245,"28.66%","30%"],["91409002237","TAMIATI BINTI RIBA*","KEDUNGBANTENG JAYA 2","Rabu","Robi Rizal Muttaqin",7500000,2423860,"32.32%","40%"],["91409001991","ISMARIYAH BINTI TARYAD*","KEDUNGBANTENG JAYA 3","Rabu","Robi Rizal Muttaqin",5000000,1000000,"20%","20%"],["91409002238","LILIS SARI BINTI WART*","KEDUNGBANTENG JAYA 3","Rabu","Robi Rizal Muttaqin",8000000,3031320,"37.89%","40%"],["91409004036","JUNINGSIH BINTI Warnot*","KEDUNGBANTENG MAWAR","Kamis","Krisna Adi Satrio",3000000,660000,"22%","30%"],["91409004231","KURNIASIH Binti RUSTA*","KEDUNGBANTENG MAWAR","Kamis","Krisna Adi Satrio",2500000,650000,"26%","30%"],["91409006602","DEWI ANGGRAENI BINTI SUGION*","KEDUNGBANTENG MAWAR","Kamis","Krisna Adi Satrio",2000000,520000,"26%","30%"],["93219001556","Nur aeni BINTI Nurhad*","KEDUNGBANTENG MAWAR 2","Kamis","Krisna Adi Satrio",5000000,800000,"16%","20%"],["90096002826","Nuryati BINTI Sarya*","KEDUNGBANTENG MDA","Senin","Robi Rizal Muttaqin",8000000,3031320,"37.89%","40%"],["91409002680","TARYUNI BINTI KARS*","KEDUNGBANTENG MDA 2","Senin","Robi Rizal Muttaqin",8000000,2550480,"31.88%","40%"],["91409003767","SAMIROH BINTI Kusnad*","KEDUNGBANTENG MDA 2","Senin","Robi Rizal Muttaqin",7000000,2240000,"32%","40%"],["91409006650","KIKI RIZKI ANANDA BINTI Karnad*","KEDUNGBANTENG NS","Rabu","Riyanti Nafisaputri",5000000,1400000,"28%","30%"],["91409000456","MASRIYAH BINTI MUHAR*","KEDUNGBANTENG NS","Rabu","Riyanti Nafisaputri",4000000,1280000,"32%","40%"],["91409006537","PUJI HASTUTI BINTI Kasnar*","KEDUNGBANTENG PUTAT","Senin","Robi Rizal Muttaqin",3000000,660000,"22%","30%"],["91409006163","Endang setiyowati BINTI Darmint*","KEDUNGBANTENG PUTAT","Senin","Robi Rizal Muttaqin",4000000,1120000,"28%","30%"],["91409003061","WAITOH BINTI SAHI*","KEDUNGBANTENG PUTAT DUA","Senin","Robi Rizal Muttaqin",8000000,1909360,"23.87%","30%"],["91409000716","NOKTITI BINTI KASMUD*","KEDUNGBANTENG PUTAT DUA","Senin","Robi Rizal Muttaqin",6000000,1560000,"26%","30%"],["91409003502","KAMILAH Binti SAHI*","KEDUNGBANTENG PUTAT DUA","Senin","Robi Rizal Muttaqin",7000000,1820000,"26%","30%"],["91409002067","SRI MULYATI BINTI SUTARM*","KEDUNGBANTENG PUTAT DUA","Senin","Robi Rizal Muttaqin",3000000,1140000,"38%","40%"],["91409006629","YUNITA FATIAS MELANI BINTI Suhad*","KEDUNGBANTENG RAWA RONTEK","Senin","Elsa Novita Sari",3000000,240000,"8%","10%"],["91409001867","UUN SRI UTAMI BINTI WADR*","KEDUNGBANTENG RAWA RONTEK","Senin","Elsa Novita Sari",5000000,1300000,"26%","30%"],["91409001421","ERFINA ROSADI BINTI ROSID*","KEDUNGBANTENG RAWA RONTEK","Senin","Elsa Novita Sari",6000000,1800000,"30%","30%"],["91409006984","Eli kurnianingsih BINTI Kastor*","KEDUNGBANTENG TENGAH","Senin","Elsa Novita Sari",3000000,720000,"24%","30%"],["91409000094","SAIROH Binti KALI*","KEDUNGBANTENG UTAMA","Rabu","Robi Rizal Muttaqin",4000000,480000,"12%","20%"],["91409000007","FITRIAWATI Binti SUHON*","KEDUNGBANTENG UTAMA","Rabu","Robi Rizal Muttaqin",6000000,1373840,"22.9%","30%"],["91409000390","DHEWY FEBRIYANTI BINTI SUKIRNO SAKY*","KEDUNGBANTENG UTAMA","Rabu","Robi Rizal Muttaqin",6000000,1560000,"26%","30%"],["91409006994","TUMINAH BINTI Tari*","KEDUNGBANTENG UTAMA","Rabu","Robi Rizal Muttaqin",3000000,900000,"30%","30%"],["91409000011","RIYANTI Binti SUTON*","KEDUNGBANTENG UTAMA","Rabu","Robi Rizal Muttaqin",10000000,3625918,"36.26%","40%"],["91409001140","ROYATI BINTI WAG*","KR MALANG CANTIK","Rabu","Rindi Antika",4000000,160000,"4%","10%"],["91409002363","UTAMIASIH BINTI SUKR*","KR MALANG CANTIK","Rabu","Rindi Antika",5000000,1100000,"22%","30%"],["91409001073","TARISI BINTI TARM*","KR MALANG CANTIK","Rabu","Rindi Antika",6000000,1560000,"26%","30%"],["91409001899","SITI ROBIKAH BINTI KARNAD*","KR MALANG CANTIK","Rabu","Rindi Antika",4000000,1040000,"26%","30%"],["91409001224","DESI AYU SENJA BINTI SURATN*","KR MALANG DELIMA TENGAH","Selasa","Tia Intan Wulandari",4000000,320000,"8%","10%"],["90098002039","Sumiah Binti Mulyon*","KR MALANG DELIMA TENGAH","Selasa","Tia Intan Wulandari",6000000,2040000,"34%","40%"],["91409003111","SITI NOPIYAH BINTI KOSIRI*","KR MALANG INDAH","Selasa","Tia Intan Wulandari",0,0,"0%","10%"],["91409000893","SITI MAINAH BINTI KASU*","KR MALANG INDAH","Selasa","Tia Intan Wulandari",4000000,400000,"10%","20%"],["91409001160","SAMROTUN BINTI TARYOT*","KR MALANG JAYA","Rabu","Rindi Antika",4000000,240000,"6%","10%"],["91409001206","KORIPAH BINTI SUB*","KR MALANG JAYA","Rabu","Rindi Antika",7000000,1820000,"26%","30%"],["91409000567","SITI LISATUN BINTI SUHAD*","KR MALANG JAYA","Rabu","Rindi Antika",6000000,1920000,"32%","40%"],["91409003312","SITI NURUL HIDAYAH BINTI TOLIBI*","KR MALANG JAYA","Rabu","Rindi Antika",3000000,900000,"30%","30%"],["91409002534","NURILAH BINTI SAD*","KR MALANG JAYA","Rabu","Rindi Antika",5000000,1900000,"38%","40%"],["91409001221","WITEM BINTI SURY*","KR MALANG JAYA 2","Rabu","Sifa Khoerul Janah",2500000,150000,"6%","10%"],["91409005554","Mukhimatunisa BINTI Wata*","KR MALANG JAYA 2","Rabu","Sifa Khoerul Janah",5000000,600000,"12%","20%"],["91409002999","WARKUMI BINTI KASA*","KR MALANG JAYA 2","Rabu","Sifa Khoerul Janah",7000000,1540000,"22%","30%"],["91409000830","DWI ATI BINTI SUHAR*","KR MALANG JAYA 2","Rabu","Sifa Khoerul Janah",4000000,1200000,"30%","30%"],["91409000950","SITI AMRIYAH BINTI ABDUL SALA*","KR MALANG JAYA 2","Rabu","Sifa Khoerul Janah",7000000,1208244,"17.26%","20%"],["91409000566","SITI FATONAH BINTI TABII*","KR MALANG JAYA 2","Rabu","Sifa Khoerul Janah",4000000,1440000,"36%","40%"],["91409003228","MUDIROH BINTI WARJ*","KR MALANG JAYA 2","Rabu","Sifa Khoerul Janah",6000000,2280000,"38%","40%"],["91409000787","SUYATI BINTI SAKMA*","KR MALANG MANIS","Selasa","Hilda Febriana",5000000,1300000,"26%","30%"],["91409002162","CASMI BINTI SARNGA*","KR MALANG NURUL HUDA","Senin","Rindi Antika",6000000,960000,"16%","20%"],["91409001942","WAITAH BINTI WASA*","KR MALANG NURUL HUDA","Senin","Rindi Antika",5000000,1400000,"28%","30%"],["91409006645","JENG RORO AYU NAWANG WULAN BINTI SUHAR*","KR MALANG NURUL HUDA SPLIT","Senin","Rindi Antika",5000000,1100000,"22%","30%"],["91409006126","BELA MARYANA CITRA BINTI sutrisn*","KR MALANG NURUL HUDA SPLIT","Senin","Rindi Antika",6000000,1920000,"32%","40%"],["91409001124","DAIROH BINTI TALI*","KR MALANG RT 02","Rabu","Rindi Antika",2000000,280000,"14%","20%"],["91409002868","TARIYAH BINTI TARWI*","KR MALANG RT 02","Rabu","Rindi Antika",4000000,960000,"24%","30%"],["91409001279","NUR ISTIKOMAH BINTI NASUKH*","KR MALANG RT 02","Rabu","Rindi Antika",5000000,2000000,"40%","40%"],["91409001864","EKA PURWANTI BINTI DARS*","KR MALANG WETAN SLWI","Senin","Hilda Febriana",4000000,880000,"22%","30%"],["91409003143","Wasem BINTI Sagna*","KR MALANG WETAN SLWI","Senin","Hilda Febriana",5000000,1100000,"22%","30%"],["91409006842","Siti jolekha BINTI Sahud*","KR MALANG WETAN SLWI","Senin","Hilda Febriana",2500000,600000,"24%","30%"],["91409002139","ELVI SUKESIH BINTI TOBII*","KR MALANG WETAN SLWI","Senin","Hilda Febriana",2000000,720000,"36%","40%"],["91409006817","Miftakhul Khasanah BINTI Wasku*","KR MANGU KETAPANG SLWI","Kamis","Rindi Antika",4000000,160000,"4%","10%"],["90096001734","SUNITI BINTI Saj*","KR MANGU KETAPANG SLWI","Kamis","Rindi Antika",6000000,720000,"12%","20%"],["91409000167","ELI KURNIAWATI Binti KALYUB*","KR MANGU KETAPANG SLWI","Kamis","Rindi Antika",4000000,640000,"16%","20%"],["91409006022","Kris setiowati BINTI Wars*","KR MANGU KETAPANG SLWI","Kamis","Rindi Antika",3000000,660000,"22%","30%"],["91409001993","NINIK TIK NOVIANA BINTI SUNAD*","KR MANGU KETAPANG SLWI","Kamis","Rindi Antika",4000000,1280000,"32%","40%"],["91409004679","Diah Apriyani BINTI Wakhidi*","KR MANGU KETAPANG SLWI","Kamis","Rindi Antika",5000000,1800000,"36%","40%"],["91409005113","Sarniah BINTI Tarjuk*","KR MANGU KETAPANG SLWI","Kamis","Rindi Antika",5000000,1800000,"36%","40%"],["90096003950","MAIGI NURHAYATI Binti SUTRISN*","KR MANGU KETAPANG SLWI","Kamis","Rindi Antika",8000000,3031320,"37.89%","40%"],["91409002009","PUJI APIPI BINTI TARSON*","KRM DEWI SARTIKA","Selasa","Hilda Febriana",8000000,8000000,"100%","10%"],["91409006074","SITI MAESAROH BINTI SAKI*","MARGA JAYA EAZY BOY","Selasa","Riyanti Nafisaputri",4000000,880000,"22%","30%"],["91409003411","Rosita BINTI Suhad*","MARGA JAYA EAZY BOY","Selasa","Riyanti Nafisaputri",7000000,1680000,"24%","30%"],["91409000368","WARYUNAH BINTI DAKU*","MARGA JAYA EAZY BOY","Selasa","Riyanti Nafisaputri",7500000,2843800,"37.92%","40%"],["91409006103","YUNITA BINTI Yunu*","MARGA JAYA EAZY BOY","Selasa","Riyanti Nafisaputri",4000000,1520000,"38%","40%"],["91409006449","Paridah BINTI Sakwi*","MARGAMULYA GEMOY","Kamis","Riyanti Nafisaputri",5000000,300000,"6%","10%"],["90096000287","RINI Binti KROMOMEJ*","MARGAMULYA GEMOY","Kamis","Riyanti Nafisaputri",6000000,1200000,"20%","20%"],["91409002522","SARILAH BINTI RATM*","MARGAMULYA MAWAR","Rabu","Krisna Adi Satrio",6000000,649832,"10.83%","20%"],["91409004286","Rinah wulan yulyanah BINTI Sukard*","MARGAMULYA MAWAR","Rabu","Krisna Adi Satrio",4000000,1440000,"36%","40%"],["91409006549","SUSI ROYANI BINTI Dumi*","MARGAMULYA MELATI 2","Selasa","Krisna Adi Satrio",4000000,400000,"10%","20%"],["91409001446","SITI JOLEKHA BINTI RAB*","MARGAMULYA MELATI 2","Selasa","Krisna Adi Satrio",8000000,1268240,"15.85%","20%"],["90097006398","MUGI HANDAYANI BINTI TARJ*","MARGAMULYA PINGGIR JALAN","Kamis","Riyanti Nafisaputri",3500000,560000,"16%","20%"],["91409006892","NUR LAILI BINTI ABDUL JABA*","MARGAMULYA PINGGIR JALAN","Kamis","Riyanti Nafisaputri",5000000,2000000,"40%","40%"],["91409006622","WATI BINTI MAMA*","MARGAMULYA POJOK","Senin","Rinjani Oktaviani",5000000,300000,"6%","10%"],["91409001657","NUNUNG KHAYATUN BINTI TASOR*","MARGAMULYA POJOK","Senin","Rinjani Oktaviani",8000000,815848,"10.2%","20%"],["90096003568","SRI HATUN Binti ABDUL KHAMI*","MARGAMULYA POJOK","Senin","Rinjani Oktaviani",4000000,720000,"18%","20%"],["91409002528","NUNI NURBAETI BINTI KARNUD*","MARGAMULYA POJOK","Senin","Rinjani Oktaviani",8000000,1841540,"23.02%","30%"],["91409002833","DESI RIYANTI BINTI SLAET RIYAD*","MARGAMULYA POJOK","Senin","Rinjani Oktaviani",7000000,2100000,"30%","30%"],["90096003566","AENI MUNASIH Binti SAHUDI*","MARGAMULYA POJOK","Senin","Rinjani Oktaviani",4000000,1600000,"40%","40%"],["90096003020","DAIMAH BINTI WAG*","MARGAMULYA RINDU","Senin","Riyanti Nafisaputri",5000000,700000,"14%","20%"],["91409005687","Karminah BINTI Rasdu*","MARGAMULYA RINDU","Senin","Riyanti Nafisaputri",7000000,1066776,"15.24%","20%"],["91409007001","Kurniasih BINTI Sudarj*","MARGAMULYA SYALALA","Rabu","Krisna Adi Satrio",4000000,1280000,"32%","40%"],["91409006647","SITI FATIMAH BINTI TARW*","MARGAMULYA TULIP","Rabu","Krisna Adi Satrio",3000000,960000,"32%","40%"],["91409000245","TARSINAH BINTI TANYA*","MARGAMULYA TULIP","Rabu","Krisna Adi Satrio",7000000,2800000,"40%","40%"],["91409005289","Daherli BINTI Darson*","PENUJAH BERKAH","Rabu","Hilda Febriana",5500000,194250,"3.53%","10%"],["91409001190","WARDIAH BINTI TOHI*","PENUJAH BERKAH","Rabu","Hilda Febriana",7500000,1041400,"13.89%","20%"],["91409006830","Amalia rici BINTI Taswant*","PENUJAH BERKAH","Rabu","Hilda Febriana",5500000,748500,"13.61%","20%"],["91409005057","Ariani fitriana BINTI SARITN*","PENUJAH BERKAH","Rabu","Hilda Febriana",7000000,1540000,"22%","30%"],["91409002844","MUL AENI BINTI SAJA*","PENUJAH BERKAH","Rabu","Hilda Febriana",6000000,998756,"16.65%","20%"],["91409006502","ROBANIYAH BINTI SAJI*","PENUJAH BERKAH","Rabu","Hilda Febriana",6000000,1920000,"32%","40%"],["91409002834","SUTIRAH BINTI SARI*","PENUJAH BERKAH","Rabu","Hilda Febriana",4000000,1360000,"34%","40%"],["91409001245","DARLI BINTI RADA*","PENUJAH BERKAH","Rabu","Hilda Febriana",8000000,2458772,"30.73%","40%"],["91409001845","KARTIKA BINTI ARIPI*","PESURUAN KIDUL","Selasa","kum",5000000,700000,"14%","20%"],["91409000403","WASRIPAH BINTI NAYA*","PESURUAN KIDUL 2","Selasa","kum",6000000,120000,"2%","10%"],["91409006881","Chomilah BINTI Dasma*","PESURUAN KIDUL 2","Selasa","kum",4000000,960000,"24%","30%"],["91409006735","Nasriyah BINTI Nanya*","PESURUAN KIDUL 2","Selasa","kum",5000000,1400000,"28%","30%"],["91409006885","Idroh Kurniawati BINTI Sudal*","PESURUAN KIDUL 2","Selasa","kum",4000000,1200000,"30%","40%"],["91409002707","NASRIYAH BINTI DAKA*","PESURUAN KRAYAG","Rabu","Hilda Febriana",6000000,360000,"6%","10%"],["90096001956","RUNINGSIH Binti WATI*","PESURUAN KRAYAG","Rabu","Hilda Febriana",2000000,480000,"24%","30%"],["91409003817","Novi ehalindasari BINTI Sarim*","SAWAH JERO BERKAH","Kamis","Tia Intan Wulandari",6000000,1440000,"24%","30%"],["91409001858","SARIAH BINTI KARNAD*","SAWAH JERO BERKAH","Kamis","Tia Intan Wulandari",6000000,1920000,"32%","40%"],["91409006970","NUR HIKMAH BINTI Rit*","SAWAH JERO BERKAH SPLIT","Kamis","Tia Intan Wulandari",3000000,420000,"14%","20%"],["91409003671","Sunipah BINTI Toli*","SAWAH JERO BERKAH SPLIT","Kamis","Tia Intan Wulandari",2000000,560000,"28%","30%"],["91409000572","JAETUN BINTI TOLI*","SAWAH JERO SLWI","Kamis","Rindi Antika",4000000,1280000,"32%","40%"],["91409004468","SRI RESTIANA BINTI TARJUK*","SEMEDO 2","Senin","Tia Intan Wulandari",7000000,1066776,"15.24%","20%"],["91409002801","SUTINAH BINTI KUSNA*","SEMEDO ARIMBI","Senin","Tia Intan Wulandari",6000000,1800000,"30%","30%"],["91409000642","KOSIDAH BINTI SANUS*","SEMEDO ARIMBI 3","Senin","Tia Intan Wulandari",9000000,816176,"9.07%","10%"],["91409002847","WONIATI BINTI SAGYA*","SEMEDO FOSIL","Senin","Krisna Adi Satrio",6000000,600000,"10%","10%"],["91409002873","MUJIATI BINTI SAGYA*","SEMEDO FOSIL","Senin","Krisna Adi Satrio",8000000,1909360,"23.87%","30%"],["91409003808","Waidah BINTI Suky*","SEMEDO FOSIL","Senin","Krisna Adi Satrio",5500000,2185000,"39.73%","40%"],["91409002872","WATNISAH BINTI SARI*","SEMEDO FOSIL","Senin","Krisna Adi Satrio",6000000,2278144,"37.97%","40%"],["91409002790","SATRIYAH BINTI WANJA*","SEMEDO FOSIL","Senin","Krisna Adi Satrio",7500000,2863705,"38.18%","40%"],["91409003780","Mila ayu lestari BINTI Suhart*","SEMEDO GERBANG","Senin","Tia Intan Wulandari",4000000,1120000,"28%","30%"],["90096003112","MARYATI Binti NURJAN*","SEMEDO GERBANG","Senin","Tia Intan Wulandari",5000000,1500000,"30%","30%"],["91409000230","DANISAH BINTI SAPI*","SEMEDO GERBANG","Senin","Tia Intan Wulandari",8000000,2390200,"29.88%","30%"],["91409001451","NUR SAFITRI BINTI DARMI*","SEMEDO GERBANG","Senin","Tia Intan Wulandari",7000000,2240000,"32%","40%"],["91409006801","SAIMAH BINTI Kagi*","SEMEDO KESAMBI 2","Senin","Krisna Adi Satrio",4000000,960000,"24%","30%"],["91409002881","WIDYA AGUSTINA BINTI MUNASE*","SEMEDO KESAMBI 2","Senin","Krisna Adi Satrio",7000000,2415236,"34.5%","40%"],["90096002759","SENOH Binti KASWA*","SEMEDO KESAMBI SLWI","Senin","Krisna Adi Satrio",6000000,960000,"16%","20%"],["90096002764","SURATMI Binti TIWA*","SEMEDO KESAMBI SLWI","Senin","Krisna Adi Satrio",6000000,766140,"12.77%","20%"],["91409002882","AYUMAH BINTI WAJI*","SEMEDO KESAMBI SLWI","Senin","Krisna Adi Satrio",7000000,2380000,"34%","40%"],["90096003538","KAMSAH Binti SUKRA*","SEMEDO KESAMBI SLWI","Senin","Krisna Adi Satrio",9000000,2752632,"30.58%","40%"],["91409002880","NURHIKMAH BINTI RAML*","SEMEDO KESAMBI SLWI","Senin","Krisna Adi Satrio",9000000,2922632,"32.47%","40%"],["91409006648","Wigiastuti BINTI Abdullo*","SEMEDO MEGANTHROPUS","Senin","Tia Intan Wulandari",4000000,800000,"20%","20%"],["90096002713","KAYEM Binti RASI*","SEMEDO MEGANTHROPUS","Senin","Tia Intan Wulandari",6000000,1560000,"26%","30%"],["91409003256","Saumroh BINTI Durakhi*","SEMEDO MEGANTHROPUS","Senin","Tia Intan Wulandari",5000000,1300000,"26%","30%"],["91409003162","WAKHASANAH BINTI SARY*","SEMEDO MELATI 2","Senin","Krisna Adi Satrio",2000000,80000,"4%","10%"],["91409005856","IIN TRESNAWATI BINTI Dary*","SEMEDO MELATI 2","Senin","Krisna Adi Satrio",7000000,1820000,"26%","30%"],["91409006995","EVI KURNIASIH BINTI Dart*","SEMEDO MELATI 2","Senin","Krisna Adi Satrio",3000000,900000,"30%","30%"],["91409007007","WINDA WATI BINTI Wasju*","SEMEDO MELATI 2","Senin","Krisna Adi Satrio",4000000,1360000,"34%","40%"],["91409000439","TASRIPAH BINTI WARMU*","SEMEDO MELATI 2","Senin","Krisna Adi Satrio",8000000,3069541,"38.37%","40%"],["91409006373","Nisa fitriani BINTI Prayot*","SEMEDO PURBA","Senin","Krisna Adi Satrio",4000000,640000,"16%","20%"],["91409006672","Siti masitoh BINTI Asba*","SEMEDO PURBA","Senin","Krisna Adi Satrio",5000000,1600000,"32%","40%"],["91409003918","Almada hayuningtias BINTI Masruch*","SEMEDO PURBA","Senin","Krisna Adi Satrio",6000000,2280000,"38%","40%"],["91409000147","SUMIATI Binti DURA*","SEMEDO PURBA","Senin","Krisna Adi Satrio",7500000,2994000,"39.92%","40%"],["90096003106","KASMURAH Binti SARNA*","SEMEDO TOWER","Senin","Krisna Adi Satrio",4000000,1200000,"30%","30%"],["91409003761","Atikaa BINTI Kasnaw*","SEMEDO TOWER","Senin","Krisna Adi Satrio",4000000,1600000,"40%","40%"],["91409003580","MUHAETI FADILLAH BINTI SAEFULLO*","SEMEDO TOWER","Senin","Krisna Adi Satrio",8000000,2601772,"32.52%","40%"],["91409002602","WARINAH BINTI MUR*","SIRAMPOG BERKAH","Senin","Sifa Khoerul Janah",4000000,1040000,"26%","30%"],["91409000397","RINDA ASIH BINTI RUSD*","SIRAMPOG BERKAH","Senin","Sifa Khoerul Janah",10000000,2466994,"24.67%","30%"],["91409003129","Rantiyah BINTI Karya*","SITUS SEMEDO","Senin","Krisna Adi Satrio",6000000,2160000,"36%","40%"],["91409004235","SURITASARI BINTI ROS*","SITUS SEMEDO","Senin","Krisna Adi Satrio",7500000,1250940,"16.68%","20%"],["91409003627","Milah kurniya BINTI Oyo*","SORAMPOG EMPAT","Kamis","Rindi Antika",6000000,417216,"6.95%","10%"],["91409006797","Tarsinah BINTI Sarn*","SORAMPOG EMPAT","Kamis","Rindi Antika",3000000,480000,"16%","20%"],["91409006197","Siti Mustajiroh BINTI Kay*","SORAMPOG EMPAT","Kamis","Rindi Antika",2000000,440000,"22%","30%"],["91409001708","TASWIATUN BINTI DAKLA*","SORAMPOG EMPAT","Kamis","Rindi Antika",4000000,1120000,"28%","30%"],["91409002664","PUAH BINTI DIMA*","SORAMPOG EMPAT","Kamis","Rindi Antika",7500000,2393200,"31.91%","40%"],["91409004125","Khotimatul khasanah BINTI Tarson*","SORAMPOG EMPAT","Kamis","Rindi Antika",6000000,1920000,"32%","40%"],["91234004107","TURIPAH BINTI SUKARM*","SUMINGKIR ANGGREK","Senin","kum",7000000,470000,"6.71%","10%"],["91409003978","Khotimah BINTI Kami*","SUMINGKIR ANGGREK","Senin","kum",5500000,527500,"9.59%","10%"],["91409000204","KHOPSAH BINTI DURMA*","SUMINGKIR ANGGREK","Senin","kum",3000000,780000,"26%","30%"],["91409001394","URIPAH BINTI WAKY*","SUMINGKIR BALDES","Rabu","Krisna Adi Satrio",8500000,152360,"1.79%","10%"],["91409006362","Retno Nur Fadilah BINTI Supard*","SUMINGKIR BALDES","Rabu","Krisna Adi Satrio",6500000,1280000,"19.69%","20%"],["91409001396","NUROKHMAH BINTI DURJ*","SUMINGKIR BALDES","Rabu","Krisna Adi Satrio",7500000,1784200,"23.79%","30%"],["91409001754","KARNITI BINTI SUTA*","SUMINGKIR BALDES","Rabu","Krisna Adi Satrio",8500000,2196680,"25.84%","30%"],["91409006699","Suniti BINTI Sutarn*","SUMINGKIR BALDES","Rabu","Krisna Adi Satrio",4000000,1600000,"40%","40%"],["91409001395","UKHTIYATI BINTI DARSON*","SUMINGKIR BALDES","Rabu","Krisna Adi Satrio",9500000,2369006,"24.94%","30%"],["91409005779","Siti maesaroh BINTI Rusd*","SUMINGKIR BERKAH","Kamis","Sifa Khoerul Janah",6500000,497000,"7.65%","10%"],["91409000096","MARNI Binti WARN*","SUMINGKIR BERKAH","Kamis","Sifa Khoerul Janah",4000000,320000,"8%","10%"],["91409006095","Winati BINTI Dary*","SUMINGKIR BERKAH","Kamis","Sifa Khoerul Janah",8000000,2710760,"33.88%","40%"],["91409000100","SOKHENAH Binti SAMENA*","SUMINGKIR BERKAH","Kamis","Sifa Khoerul Janah",8000000,3191600,"39.9%","40%"],["91409006563","Kotiah BINTI Sukra*","SUMINGKIR DUKUH","Selasa","Riyanti Nafisaputri",5000000,5000000,"100%","10%"],["91409004324","Musbikha BINTI Taal*","SUMINGKIR DUKUH","Selasa","Riyanti Nafisaputri",7000000,560000,"8%","10%"],["91409000190","JAROTUN Binti ABDUROKHI*","SUMINGKIR DUKUH","Selasa","Riyanti Nafisaputri",4000000,1440000,"36%","40%"],["91409002559","KHALIMAH BINTI ANGWAR*","SUMINGKIR DUKUH","Selasa","Riyanti Nafisaputri",9000000,2744094,"30.49%","40%"],["91409001111","NURKHAYATI BINTI TARJUK*","SUMINGKIR GERBANG","Selasa","Riyanti Nafisaputri",6000000,6000000,"100%","20%"],["91409006586","Faoziyah Nurafita BINTI Saefudi*","SUMINGKIR JINTEN","Senin","kum",3000000,300000,"10%","10%"],["91409006864","Kamilah BINTI Tari*","SUMINGKIR JINTEN DUA","Senin","kum",5000000,800000,"16%","20%"],["91409002667","MUDAWAMAH BINTI WARN*","SUMINGKIR JINTEN DUA","Senin","kum",7000000,2100000,"30%","30%"],["91409007003","Lina auliya BINTI Wahidi*","SUMINGKIR JINTEN DUA","Senin","kum",3000000,1020000,"34%","40%"],["91409000162","DAIMAH Binti SUBA*","SUMINGKIR KAMIS","Kamis","Riyanti Nafisaputri",6000000,600000,"10%","10%"],["90096000017","TELITI ASIH Binti TARM*","SUMINGKIR KAMIS","Kamis","Riyanti Nafisaputri",7000000,2800000,"40%","40%"],["91409000163","ROKHAENI Binti KABI*","SUMINGKIR MEKAAR","Senin","kum",8000000,2390200,"29.88%","30%"],["91409000278","ROBIAH BINTI ABDUL KHALI*","SUMINGKIR MEKAAR","Senin","kum",5000000,2000000,"40%","40%"],["91409006148","Nani khumaroh BINTI Dau*","SUMINGKIR MEKAAR","Senin","kum",7000000,2689856,"38.43%","40%"],["91409006617","Sutri BINTI Toi*","SUMINGKIR SQUARE","Rabu","Krisna Adi Satrio",3500000,630000,"18%","20%"],["91409000189","KHOTIMAH BINTI TASRIPI*","SUMINGKIR SQUARE","Rabu","Krisna Adi Satrio",7500000,1632000,"21.76%","30%"],["91409006613","Jumaroh BINTI Witny*","SUMINGKIR SQUARE","Rabu","Krisna Adi Satrio",4000000,960000,"24%","30%"],["91409002830","ENI SUEBAH BINTI SAKI*","SUMINGKIR SQUARE","Rabu","Krisna Adi Satrio",2500000,900000,"36%","40%"],["91409001594","SOBIROH BINTI SAPRAW*","SUMINGKIR TENGAH 2","Senin","kum",4000000,240000,"6%","10%"],["91409006954","Eva priyanti BINTI Barnaw*","SUMINGKIR TENGAH 2","Senin","kum",3000000,120000,"4%","10%"],["91409006887","Rosidah BINTI Solikhi*","SUMINGKIR TENGAH 2","Senin","kum",4000000,1360000,"34%","40%"],["91409006800","MURNIASIH BINTI Sorich*","SUMINGKIR UTAMA","Senin","kum",5500000,2074500,"37.72%","40%"],["91409003156","NUR KHASANAH BINTI KASI*","SUMINGKIR UTAMA 2","Senin","kum",7500000,2863705,"38.18%","40%"],["91409005897","Suhenti BINTI Raping*","TONGGARA 2","Kamis","Robi Rizal Muttaqin",4000000,400000,"10%","10%"],["91409004077","SUCI ARIYANTI SYAWALINI BINTI Darson*","TONGGARA 2","Kamis","Robi Rizal Muttaqin",5500000,638000,"11.6%","20%"],["91409001412","LULU KHOMARIYAH BINTI PACHUR*","TONGGARA 2","Kamis","Robi Rizal Muttaqin",7000000,1960000,"28%","30%"],["91409003433","Salimah BINTI Subu*","TONGGARA 2","Kamis","Robi Rizal Muttaqin",7000000,2100000,"30%","30%"],["91409006607","Ajeng Risqi Pamulia BINTI Sodiki*","TONGGARA MANIS","Kamis","Robi Rizal Muttaqin",5000000,1100000,"22%","30%"],["91409006068","Kusparidah BINTI Samsudi*","TONGGARA MANIS","Kamis","Robi Rizal Muttaqin",6500000,1802000,"27.72%","30%"],["91409006844","Liana BINTI Tarmuj*","TONGGARA MANIS 2","Kamis","Robi Rizal Muttaqin",5000000,200000,"4%","10%"],["90098009386","NURDIYANAH BINTI ABDUL GHON*","TONGGARA MANIS 2","Kamis","Robi Rizal Muttaqin",4000000,160000,"4%","10%"],["91409006964","Oktri wulandari BINTI Sudarn*","TONGGARA MANIS 2","Kamis","Robi Rizal Muttaqin",3000000,360000,"12%","20%"],["91409004236","Darwati BINTI Amsr*","TONGGARA MANIS 2","Kamis","Robi Rizal Muttaqin",5000000,1400000,"28%","30%"],["91409002064","SITI MUSLIKHA BINTI SUTA*","TONGGARA MEKAAR 2","Senin","Elsa Novita Sari",7500000,519865,"6.93%","10%"],["91409002326","SUNARTI Binti DAMA*","TONGGARA MEKAAR 2","Senin","Elsa Novita Sari",8000000,1954080,"24.43%","30%"],["91409006982","Arwati BINTI wasmar*","TONGGARA MEKAR","Senin","Elsa Novita Sari",2000000,400000,"20%","20%"],["91409002617","WARMI BINTI KANO*","TONGGARA MEKAR","Senin","Elsa Novita Sari",5000000,1500000,"30%","30%"],["91409000049","SUDRIYAH Binti RIT*","TONGGARA MEKAR","Senin","Elsa Novita Sari",8000000,2765309,"34.57%","40%"],["91409002666","SUMARNI BINTI BUNASI*","TONGGARA MEKAR","Senin","Elsa Novita Sari",2000000,800000,"40%","40%"],["91326002309","RETNO JUMIATI BINTI SURYATI*","TONGGARA SLAWI 2","Kamis","Robi Rizal Muttaqin",4000000,960000,"24%","30%"],["91409005838","ASIYAH BINTI Cata*","TONGGARA SLAWI 2","Kamis","Robi Rizal Muttaqin",5000000,1600000,"32%","40%"],["91409006895","SITI MURHAYATI BINTI CAHYON*","TONGGARA SLAWI SPLIT","Kamis","Robi Rizal Muttaqin",5500000,1411500,"25.66%","30%"],["91409006619","Komariah BINTI Sudarg*","TONGGARA SLAWI SPLIT","Kamis","Robi Rizal Muttaqin",2500000,750000,"30%","30%"],["91409007002","SEPTIANA ANGGRAENI BINTI Raton*","TONGGARA SLAWI SPLIT","Kamis","Robi Rizal Muttaqin",3000000,960000,"32%","40%"],["91409007008","Poniroh BINTI Kard*","TONGGARA SLAWI SPLIT","Kamis","Robi Rizal Muttaqin",3000000,1020000,"34%","40%"],["91409003656","INDRAWATI BINTI Dirj*","TONGGARA SLAWI SPLIT","Kamis","Robi Rizal Muttaqin",6000000,2280000,"38%","40%"],["91409006106","Yumproh nurngaeni BINTI Dul wahi*","TONGGARA SLWI","Kamis","Robi Rizal Muttaqin",4000000,1280000,"32%","40%"],["91409003789","HAYATUN BINTI Suritn*","TONGGARA SLWI","Kamis","Robi Rizal Muttaqin",8000000,2289926,"28.62%","30%"],["91409002453","EMI HARMIYANTI BINTI SARN*","TONGJAY","Selasa","Elsa Novita Sari",3000000,780000,"26%","30%"]];
+
+  const EMBEDDED_DATA = RAW_BAHAN_BAKU.map(r => ({
+    id: r[0],
+    nama: r[1],
+    kelompok: r[2],
+    hari: r[3],
+    ao: r[4],
+    plafond: r[5],
+    os: r[6],
+    persenSisaOS: r[7],
+    kategoriPersen: r[8]
+  }));
+
+  let allData = [...EMBEDDED_DATA];
+  let selectedAo = 'ALL';
   let selectedDay = 'ALL';
   let checkedIds = JSON.parse(localStorage.getItem('pkm_checked_ids') || '{}');
-  let savedCsvUrl = localStorage.getItem('pkm_csv_url') || '';
+  let activeCsvUrl = localStorage.getItem('pkm_csv_url') || OFFICIAL_CSV_URL;
+  let dataSourceMode = localStorage.getItem('pkm_data_mode') || 'EMBEDDED';
 
   const formatRupiah = (angka) => {
     const num = Number(String(angka).replace(/[^0-9.-]+/g, '')) || 0;
@@ -377,82 +446,169 @@
     document.getElementById('sheet-panel').classList.toggle('open');
   }
 
-  function saveCsvUrl() {
-    const url = document.getElementById('csv-url-input').value.trim();
-    if (!url) return;
-    localStorage.setItem('pkm_csv_url', url);
-    savedCsvUrl = url;
-    fetchFromGoogleSheet(url);
-  }
-
-  function resetCsvUrl() {
-    localStorage.removeItem('pkm_csv_url');
-    savedCsvUrl = '';
-    document.getElementById('csv-url-input').value = '';
-    document.getElementById('sheet-status').textContent = 'Menggunakan 84 data bawaan.';
-    allData = [...DEFAULT_DATA];
+  function useEmbeddedData() {
+    localStorage.setItem('pkm_data_mode', 'EMBEDDED');
+    dataSourceMode = 'EMBEDDED';
+    allData = [...EMBEDDED_DATA];
+    const banner = document.getElementById('sync-banner');
+    banner.classList.remove('error');
+    document.getElementById('sync-text').textContent = `Data bawaan aktif (${allData.length} nasabah • 10 AO dari bahan baku Desember)`;
+    populateAoFilter();
     populateKelompokFilter();
     renderList();
   }
 
+  function saveCsvUrl() {
+    const url = document.getElementById('csv-url-input').value.trim();
+    if (!url) return;
+    localStorage.setItem('pkm_csv_url', url);
+    localStorage.setItem('pkm_data_mode', 'CSV');
+    activeCsvUrl = url;
+    dataSourceMode = 'CSV';
+    fetchFromGoogleSheet(url);
+  }
+
+  function findColIndex(headers, keywords) {
+    return headers.findIndex(h => {
+      const clean = h.toLowerCase().replace(/[^a-z0-9]/g, '');
+      return keywords.some(k => clean.includes(k));
+    });
+  }
+
   async function fetchFromGoogleSheet(url) {
-    const statusEl = document.getElementById('sheet-status');
-    statusEl.textContent = 'Mengambil data dari Google Sheets...';
+    const banner = document.getElementById('sync-banner');
+    const syncText = document.getElementById('sync-text');
+    banner.classList.remove('error');
+    syncText.textContent = 'Mengambil data dari Google Sheets...';
+
     try {
-      const res = await fetch(url);
+      const bustUrl = url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now();
+      const res = await fetch(bustUrl);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const text = await res.text();
+
       if (text.trim().startsWith('<!DOCTYPE') || text.includes('<html')) {
-        throw new Error('Link bukan CSV publik.');
+        throw new Error('Link bukan CSV.');
       }
+
       const parsed = Papa.parse(text, { skipEmptyLines: true }).data;
-      const headerIdx = parsed.findIndex(r => r[0] && r[0].trim() === 'Nasabah ID');
-      if (headerIdx === -1) throw new Error('Header "Nasabah ID" tidak ditemukan.');
+      const headerIdx = parsed.findIndex(row =>
+        row.some(cell => cell && cell.toLowerCase().includes('nasabah id')) ||
+        row.some(cell => cell && cell.toLowerCase().includes('nama nasabah'))
+      );
 
-      const headers = parsed[headerIdx].map(h => h.trim());
-      const rows = parsed.slice(headerIdx + 1).filter(r => r[0] && r[0].trim() !== 'TOTAL' && r[2]);
+      if (headerIdx === -1) throw new Error('Header tidak ditemukan.');
 
-      allData = rows.map(r => {
-        let obj = {};
-        headers.forEach((h, i) => obj[h] = (r[i] || '').trim());
-        const plaf = Number(String(obj['Plafond Sekarang']).replace(/[^0-9.-]+/g, '')) || 0;
-        const os = Number(String(obj['Outstanding Sekarang']).replace(/[^0-9.-]+/g, '')) || 0;
-        let pSisa = obj['persenSisaOS'];
+      const headers = parsed[headerIdx].map(h => (h || '').trim());
+      const idxId = findColIndex(headers, ['nasabahid', 'idnasabah']);
+      const idxNama = findColIndex(headers, ['namanasabah', 'nama']);
+      const idxKelompok = findColIndex(headers, ['kelompok']);
+      const idxHari = findColIndex(headers, ['haripkm', 'hari']);
+      const idxAo = findColIndex(headers, ['namaao', 'ao']);
+      const idxPlafond = findColIndex(headers, ['plafondsekarang', 'plafond']);
+      const idxOs = findColIndex(headers, ['outstandingsekarang', 'outstanding', 'sisaos']);
+      const idxPersen = findColIndex(headers, ['persensisaos', 'persen']);
+      const idxKategori = findColIndex(headers, ['kategoripersensisaos', 'kategori']);
+
+      if (idxNama === -1) throw new Error('Kolom Nama Nasabah tidak terbaca.');
+
+      const rows = parsed.slice(headerIdx + 1).filter(r => {
+        const idVal = idxId !== -1 ? (r[idxId] || '').trim() : '';
+        const namaVal = (r[idxNama] || '').trim();
+        return namaVal !== '' && idVal.toUpperCase() !== 'TOTAL' && namaVal.toUpperCase() !== 'TOTAL';
+      });
+
+      allData = rows.map((r, i) => {
+        const id = idxId !== -1 && r[idxId] ? r[idxId].trim() : 'ROW-' + (i + 1);
+        const nama = (r[idxNama] || '').trim();
+        const kelompok = idxKelompok !== -1 ? (r[idxKelompok] || '-').trim() : '-';
+        const hari = idxHari !== -1 ? (r[idxHari] || '-').trim() : '-';
+        const ao = idxAo !== -1 && r[idxAo] ? r[idxAo].trim() : 'Tanpa Nama AO';
+        const plaf = idxPlafond !== -1 ? (Number(String(r[idxPlafond]).replace(/[^0-9.-]+/g, '')) || 0) : 0;
+        const os = idxOs !== -1 ? (Number(String(r[idxOs]).replace(/[^0-9.-]+/g, '')) || 0) : 0;
+
+        let pSisa = idxPersen !== -1 ? (r[idxPersen] || '').trim() : '';
         if (!pSisa && plaf > 0) {
           pSisa = parseFloat(((os / plaf) * 100).toFixed(2)) + '%';
         } else if (pSisa && !pSisa.endsWith('%')) {
           pSisa = pSisa + '%';
         }
+
+        const kat = idxKategori !== -1 ? (r[idxKategori] || '').trim() : '';
+
         return {
-          id: obj['Nasabah ID'],
-          nama: obj['Nama Nasabah'],
-          kelompok: obj['Kelompok'],
-          hari: obj['Hari PKM'],
+          id: id,
+          nama: nama,
+          kelompok: kelompok,
+          hari: hari,
+          ao: ao,
           plafond: plaf,
           os: os,
           persenSisaOS: pSisa || '0%',
-          kategoriPersen: obj['Kategori % Sisa OS'] || ''
+          kategoriPersen: kat
         };
       });
 
-      statusEl.textContent = `Berhasil sinkronisasi (${allData.length} nasabah dari Google Sheets).`;
+      localStorage.setItem('pkm_data_mode', 'CSV');
+      dataSourceMode = 'CSV';
+      syncText.textContent = `Terhubung ke Google Sheets (${allData.length} nasabah dimuat)`;
+      populateAoFilter();
       populateKelompokFilter();
       renderList();
     } catch (e) {
-      statusEl.textContent = 'Gagal memuat CSV: ' + e.message + ' (Menampilkan data bawaan).';
+      banner.classList.add('error');
+      syncText.textContent = `Gagal memuat CSV (${e.message}) — Menggunakan data bawaan (${EMBEDDED_DATA.length} nasabah).`;
+      allData = [...EMBEDDED_DATA];
+      populateAoFilter();
+      populateKelompokFilter();
+      renderList();
+    }
+  }
+
+  function populateAoFilter() {
+    const select = document.getElementById('ao-select');
+    const prevVal = select.value;
+    const aoSet = [...new Set(allData.map(d => d.ao).filter(Boolean))].sort();
+
+    select.innerHTML = `<option value="ALL">Semua AO (${aoSet.length} AO • ${allData.length} Nasabah)</option>`;
+    aoSet.forEach(ao => {
+      const count = allData.filter(d => d.ao === ao).length;
+      const opt = document.createElement('option');
+      opt.value = ao;
+      opt.textContent = `${ao} (${count} Nasabah)`;
+      select.appendChild(opt);
+    });
+
+    if (aoSet.includes(prevVal)) {
+      select.value = prevVal;
+      selectedAo = prevVal;
+    } else if (aoSet.length === 1) {
+      select.value = aoSet[0];
+      selectedAo = aoSet[0];
+    } else {
+      select.value = 'ALL';
+      selectedAo = 'ALL';
     }
   }
 
   function populateKelompokFilter() {
     const select = document.getElementById('kelompok-select');
+    const prevVal = select.value;
     select.innerHTML = '<option value="ALL">Semua Kelompok</option>';
-    const kelompokSet = [...new Set(allData.map(d => d.kelompok).filter(Boolean))].sort();
+
+    const aoData = selectedAo === 'ALL' ? allData : allData.filter(d => d.ao === selectedAo);
+    const kelompokSet = [...new Set(aoData.map(d => d.kelompok).filter(Boolean))].sort();
+
     kelompokSet.forEach(k => {
       const opt = document.createElement('option');
       opt.value = k;
       opt.textContent = k;
       select.appendChild(opt);
     });
+
+    if (kelompokSet.includes(prevVal)) {
+      select.value = prevVal;
+    }
   }
 
   function toggleCheck(id) {
@@ -463,9 +619,15 @@
   }
 
   function resetAllChecks() {
-    if (!confirm('Reset semua tanda ceklis nasabah?')) return;
-    checkedIds = {};
-    localStorage.removeItem('pkm_checked_ids');
+    const label = selectedAo === 'ALL' ? 'semua AO' : `AO ${selectedAo}`;
+    if (!confirm(`Reset tanda ceklis untuk ${label}?`)) return;
+
+    if (selectedAo === 'ALL') {
+      checkedIds = {};
+    } else {
+      allData.filter(d => d.ao === selectedAo).forEach(d => delete checkedIds[d.id]);
+    }
+    localStorage.setItem('pkm_checked_ids', JSON.stringify(checkedIds));
     renderList();
   }
 
@@ -474,32 +636,37 @@
     const selectedKelompok = document.getElementById('kelompok-select').value;
     const selectedPersen = document.getElementById('persen-select').value;
 
-    // Hitung progres keseluruhan (dari total 84 nasabah)
-    const totalAll = allData.length;
-    const totalChecked = allData.filter(d => checkedIds[d.id]).length;
-    const totalPct = totalAll > 0 ? ((totalChecked / totalAll) * 100).toFixed(2).replace(/\.00$/, '') : 0;
+    const aoData = selectedAo === 'ALL' ? allData : allData.filter(d => d.ao === selectedAo);
+    document.getElementById('header-subtitle').textContent =
+      selectedAo === 'ALL'
+        ? `AO: Semua AO (${aoData.length} Nasabah) • Unit: M.KDBG`
+        : `AO: ${selectedAo} (${aoData.length} Nasabah) • Unit: M.KDBG`;
+    document.getElementById('progress-title').textContent =
+      selectedAo === 'ALL' ? 'Progres Semua AO' : `Progres AO: ${selectedAo}`;
 
-    document.getElementById('total-checked-text').textContent = `${totalChecked} / ${totalAll} Nasabah`;
-    document.getElementById('total-pct-text').textContent = `${totalPct}%`;
-    document.getElementById('total-bar-fill').style.width = `${totalPct}%`;
+    const totalAo = aoData.length;
+    const checkedAo = aoData.filter(d => checkedIds[d.id]).length;
+    const pctAo = totalAo > 0 ? ((checkedAo / totalAo) * 100).toFixed(2).replace(/\.00$/, '') : 0;
 
-    // Filter data
-    const filtered = allData.filter(item => {
+    document.getElementById('total-checked-text').textContent = `${checkedAo} / ${totalAo} Nasabah`;
+    document.getElementById('total-pct-text').textContent = `${pctAo}%`;
+    document.getElementById('total-bar-fill').style.width = `${pctAo}%`;
+
+    const filtered = aoData.filter(item => {
       const matchDay = selectedDay === 'ALL' || item.hari.toLowerCase() === selectedDay.toLowerCase();
       const matchKelompok = selectedKelompok === 'ALL' || item.kelompok === selectedKelompok;
       const matchPersen = selectedPersen === 'ALL' || item.kategoriPersen === selectedPersen;
       const matchSearch = !keyword ||
         item.nama.toLowerCase().includes(keyword) ||
-        item.id.toLowerCase().includes(keyword);
+        item.id.toLowerCase().includes(keyword) ||
+        (item.ao || '').toLowerCase().includes(keyword);
       return matchDay && matchKelompok && matchPersen && matchSearch;
     });
 
-    // Progres khusus filter aktif
     const filterChecked = filtered.filter(d => checkedIds[d.id]).length;
     const filterPct = filtered.length > 0 ? ((filterChecked / filtered.length) * 100).toFixed(1).replace(/\.0$/, '') : 0;
     document.getElementById('filter-progress-text').textContent = `Filter aktif: ${filterChecked} / ${filtered.length} (${filterPct}%)`;
 
-    // Statistik nominal
     const totalPlafond = filtered.reduce((acc, item) => acc + item.plafond, 0);
     const totalOS = filtered.reduce((acc, item) => acc + item.os, 0);
     document.getElementById('stat-count').textContent = `${filtered.length} Nasabah`;
@@ -525,7 +692,10 @@
               <div class="nasabah-name">${item.nama}</div>
               <span class="kelompok-tag">${item.hari} • ${item.kelompok}</span>
             </div>
-            <div class="meta">Nasabah ID: <b>${item.id}</b></div>
+            <div class="meta">
+              <span>Nasabah ID: <b>${item.id}</b></span>
+              <span>Nama AO: <b>${item.ao}</b></span>
+            </div>
             <div class="finance">
               <div>
                 Plafond Sekarang: <b>${formatRupiah(item.plafond)}</b> • 
@@ -538,6 +708,12 @@
       `;
     }).join('');
   }
+
+  document.getElementById('ao-select').addEventListener('change', (e) => {
+    selectedAo = e.target.value;
+    populateKelompokFilter();
+    renderList();
+  });
 
   document.querySelectorAll('.day-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -552,12 +728,11 @@
   document.getElementById('kelompok-select').addEventListener('change', renderList);
   document.getElementById('persen-select').addEventListener('change', renderList);
 
-  populateKelompokFilter();
-  if (savedCsvUrl) {
-    document.getElementById('csv-url-input').value = savedCsvUrl;
-    fetchFromGoogleSheet(savedCsvUrl);
+  document.getElementById('csv-url-input').value = activeCsvUrl;
+  if (dataSourceMode === 'CSV') {
+    fetchFromGoogleSheet(activeCsvUrl);
   } else {
-    renderList();
+    useEmbeddedData();
   }
 </script>
 </body>
