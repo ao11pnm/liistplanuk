@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>List Plan PKM Nasabah - Robi Rizal Muttaqin</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PapaParse untuk parsing CSV Google Sheets yang akurat -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            teal: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar ringan untuk tab hari di mobile */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen pb-12">
+
+  <!-- Container Utama -->
+  <div class="max-w-5xl mx-auto px-4 pt-4 sm:pt-6">
+
+    <!-- Header Banner -->
+    <header class="bg-gradient-to-r from-teal-800 to-teal-700 text-white rounded-2xl p-5 sm:p-6 shadow-md mb-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 bg-teal-900/50 border border-teal-500/30 px-3 py-1 rounded-full text-xs font-medium text-teal-100 mb-2">
+            <span id="source-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="source-label">Data Bawaan (84 Nasabah)</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Plan Kunjungan & PKM Nasabah</h1>
+          <p class="text-teal-100 text-xs sm:text-sm mt-1">
+            AO: <strong class="font-semibold text-white">Robi Rizal Muttaqin</strong> • 
+            SAO: <strong class="font-semibold text-white">Rinjani Oktaviani</strong> • 
+            Unit: <strong class="font-semibold text-white">M.KDBG</strong>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-toggle-sheet" type="button" class="inline-flex items-center gap-2 bg-white text-teal-800 hover:bg-teal-50 active:scale-[0.99] font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+            Hubungkan Google Sheets
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel Pengaturan Link CSV Google Sheets (Collapsible) -->
+      <div id="sheet-panel" class="hidden mt-5 pt-4 border-t border-teal-600/60">
+        <div class="bg-teal-900/40 rounded-xl p-4 border border-teal-500/30">
+          <label for="csv-url-input" class="block text-xs font-semibold uppercase tracking-wider text-teal-100 mb-1.5">
+            Link CSV Google Sheets (Publish to web &rarr; CSV)
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input 
+              type="url" 
+              id="csv-url-input" 
+              placeholder="Contoh: https://docs.google.com/spreadsheets/d/e/2PACX-.../pub?output=csv" 
+              class="flex-1 bg-white text-slate-800 placeholder-slate-400 text-sm px-3.5 py-2.5 rounded-xl border border-teal-300 focus:outline-none focus:ring-2 focus:ring-teal-300"
+            >
+            <div class="flex gap-2">
+              <button id="btn-save-csv" type="button" class="flex-1 sm:flex-none bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition cursor-pointer">
+                Simpan & Muat
+              </button>
+              <button id="btn-clear-csv" type="button" class="flex-1 sm:flex-none bg-teal-800 hover:bg-teal-950 text-teal-100 font-medium text-sm px-3.5 py-2.5 rounded-xl border border-teal-600 transition cursor-pointer">
+                Reset ke Data Bawaan
+              </button>
+            </div>
+          </div>
+          <p class="text-xs text-teal-200 mt-2 leading-relaxed">
+            Cara ambil link: Buka file di Google Sheets &rarr; <strong>File</strong> &rarr; <strong>Share</strong> &rarr; <strong>Publish to web</strong> &rarr; pilih sheet &amp; ubah format ke <strong>Comma-separated values (.csv)</strong> &rarr; salin link-nya ke sini.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Notifikasi / Alert Inline -->
+    <div id="alert-box" class="hidden mb-4 rounded-xl p-3.5 text-sm font-medium border flex items-start justify-between gap-3">
+      <div id="alert-message"></div>
+      <button type="button" onclick="hideAlert()" class="text-current opacity-70 hover:opacity-100 font-bold px-1 cursor-pointer">&times;</button>
+    </div>
+
+    <!-- Ringkasan Statistik (4 Kartu) -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+      <!-- Kartu 1: Nasabah Ditampilkan -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-slate-500 truncate">Nasabah Ditampilkan</p>
+          <p id="stat-total" class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5">0 Nasabah</p>
+        </div>
+        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Kartu 2: Selesai Diceklis -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-slate-500 truncate">Selesai Diceklis</p>
+          <p id="stat-checked" class="text-lg sm:text-xl font-bold text-teal-700 mt-0.5">0 / 0</p>
+        </div>
+        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Kartu 3: Total Plafond Sekarang -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-slate-500 truncate">Total Plafond Sekarang</p>
+          <p id="stat-plafond" class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5 truncate">Rp 0</p>
+        </div>
+        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Kartu 4: Rata-rata % Sisa OS -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-slate-500 truncate">Rata-rata % Sisa OS</p>
+          <p id="stat-avg-os" class="text-lg sm:text-xl font-bold text-indigo-700 mt-0.5">0%</p>
+        </div>
+        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kontrol Filter, Pencarian & Mode Tampilan -->
+    <section class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm mb-5 space-y-3.5">
+      
+      <!-- Baris 1: Tab Hari PKM & Switch Tampilan -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+        <!-- Tab Hari PKM -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="day-tabs">
+          <button type="button" data-day="ALL" class="day-tab active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-700 text-white transition cursor-pointer whitespace-nowrap">
+            Semua Hari
+          </button>
+          <button type="button" data-day="Senin" class="day-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap">
+            Senin
+          </button>
+          <button type="button" data-day="Selasa" class="day-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap">
+            Selasa
+          </button>
+          <button type="button" data-day="Rabu" class="day-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap">
+            Rabu
+          </button>
+          <button type="button" data-day="Kamis" class="day-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer whitespace-nowrap">
+            Kamis
+          </button>
+        </div>
+
+        <!-- Switch Tampilan & Reset -->
+        <div class="flex items-center justify-between sm:justify-end gap-2">
+          <button id="btn-reset-checks" type="button" class="text-xs font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-3 py-2 rounded-xl border border-rose-200 transition cursor-pointer">
+            Reset Centang
+          </button>
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button id="view-card" type="button" class="view-btn active inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-teal-800 shadow-sm transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+              </svg>
+              Kartu
+            </button>
+            <button id="view-table" type="button" class="view-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              Tabel
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Baris 2: Pencarian, Filter Kelompok, Filter Kategori % Sisa OS, Filter Status -->
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+        <!-- Input Cari -->
+        <div class="sm:col-span-4 relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input 
+            type="text" 
+            id="search-input" 
+            placeholder="Cari Nama Nasabah atau ID..." 
+            class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-transparent transition"
+          >
+        </div>
+
+        <!-- Dropdown Kelompok -->
+        <div class="sm:col-span-3">
+          <select id="filter-kelompok" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600 transition cursor-pointer">
+            <option value="ALL">Semua Kelompok</option>
+          </select>
+        </div>
+
+        <!-- Dropdown Filter Kategori % Sisa OS -->
+        <div class="sm:col-span-3">
+          <select id="filter-persen" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600 transition cursor-pointer">
+            <option value="ALL">Semua % Sisa OS</option>
+            <option value="10">Sisa OS &le; 10%</option>
+            <option value="20">Sisa OS &le; 20%</option>
+            <option value="30">Sisa OS &le; 30%</option>
+            <option value="40">Sisa OS &le; 40%</option>
+          </select>
+        </div>
+
+        <!-- Dropdown Status Ceklis -->
+        <div class="sm:col-span-2">
+          <select id="filter-status" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600 transition cursor-pointer">
+            <option value="ALL">Semua Status</option>
+            <option value="UNCHECKED">Belum Ceklis</option>
+            <option value="CHECKED">Selesai</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Konfirmasi Reset Inline (Pengganti confirm() browser) -->
+      <div id="reset-confirm-bar" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <span class="text-xs sm:text-sm text-rose-800 font-medium">Yakin ingin menghapus semua tanda centang kunjungan?</span>
+        <div class="flex items-center gap-2">
+          <button id="btn-confirm-reset-yes" type="button" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-lg cursor-pointer">Ya, Hapus Semua</button>
+          <button id="btn-confirm-reset-no" type="button" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold rounded-lg cursor-pointer">Batal</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Area Daftar Nasabah (Card View & Table View) -->
+    <main id="content-area">
+      <!-- Container Kartu -->
+      <div id="card-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+      <!-- Container Tabel -->
+      <div id="table-container" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3.5 px-4 w-12 text-center">Cek</th>
+                <th class="py-3.5 px-3 w-12 text-center">No</th>
+                <th class="py-3.5 px-4">Nasabah ID</th>
+                <th class="py-3.5 px-4">Nama Nasabah</th>
+                <th class="py-3.5 px-4">Kelompok</th>
+                <th class="py-3.5 px-4 text-right">Plafond</th>
+                <th class="py-3.5 px-4 text-right">OS Sekarang</th>
+                <th class="py-3.5 px-4 text-center">% Sisa OS</th>
+              </tr>
+            </thead>
+            <tbody id="table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATA DEFAULT BAWAAN (84 NASABAH LENGKAP DENGAN OS & % SISA OS)
+    // =========================================================================
+    const DEFAULT_NASABAH_DATA = [
+      {"id": "91409002630", "nama": "MARIATUN BINTI NUR*", "kelompok": "DUKU JAHA 2", "hari": "Selasa", "plafond": 2000000, "os": 200000, "persenSisaOS": "10%", "kategoriPersen": "20%"},
+      {"id": "91409003332", "nama": "NORMA SUGIARTI BINTI SUPAND*", "kelompok": "DUKU JAHA 2", "hari": "Selasa", "plafond": 4000000, "os": 640000, "persenSisaOS": "16%", "kategoriPersen": "20%"},
+      {"id": "91409001911", "nama": "RASIH BINTI TASE*", "kelompok": "DUKU JAHA 2", "hari": "Selasa", "plafond": 4000000, "os": 1040000, "persenSisaOS": "26%", "kategoriPersen": "30%"},
+      {"id": "91409001977", "nama": "WALIHATUN BINTI NAL*", "kelompok": "DUKU JAHA 2", "hari": "Selasa", "plafond": 4000000, "os": 1040000, "persenSisaOS": "26%", "kategoriPersen": "30%"},
+      {"id": "91409002718", "nama": "ROPIAH Binti SAI*", "kelompok": "DUKU JAHA 2", "hari": "Selasa", "plafond": 3000000, "os": 900000, "persenSisaOS": "30%", "kategoriPersen": "40%"},
+      {"id": "91409003534", "nama": "Rusmi BINTI WASA*", "kelompok": "DUKU JAHA 2", "hari": "Selasa", "plafond": 6000000, "os": 1920000, "persenSisaOS": "32%", "kategoriPersen": "40%"},
+      {"id": "90096000312", "nama": "TARINI Binti TARYON*", "kelompok": "DUKU JAHA 2", "hari": "Selasa", "plafond": 8000000, "os": 3074464, "persenSisaOS": "38.43%", "kategoriPersen": "40%"},
+      {"id": "91409001551", "nama": "JAETUN BINTI NABAR*", "kelompok": "DUKU JAHA SIMPANG TIGA", "hari": "Selasa", "plafond": 5000000, "os": 5000000, "persenSisaOS": "100%", "kategoriPersen": "10%"},
+      {"id": "91409003469", "nama": "Titin purwanti BINTI Kasmur*", "kelompok": "DUKU JAHA SIMPANG TIGA", "hari": "Selasa", "plafond": 6000000, "os": 1320000, "persenSisaOS": "22%", "kategoriPersen": "30%"},
+      {"id": "91409006392", "nama": "SITI NURCHALIMAH BINTI RAB*", "kelompok": "DUKU JAHA SIMPANG TIGA", "hari": "Selasa", "plafond": 5000000, "os": 1100000, "persenSisaOS": "22%", "kategoriPersen": "30%"},
+      {"id": "91409001362", "nama": "SITI BAROKAH BINTI JAI*", "kelompok": "DUKU JAHA SIMPANG TIGA", "hari": "Selasa", "plafond": 4000000, "os": 960000, "persenSisaOS": "24%", "kategoriPersen": "30%"},
+      {"id": "91409002103", "nama": "WARIMI BINTI PAIN*", "kelompok": "DUKU JAHA SIMPANG TIGA", "hari": "Selasa", "plafond": 4000000, "os": 1520000, "persenSisaOS": "38%", "kategoriPersen": "40%"},
+      {"id": "91409002621", "nama": "KASMIRAH BINTI SAYON*", "kelompok": "DUKU JAHA SIMPANG TIGA", "hari": "Selasa", "plafond": 6000000, "os": 2280000, "persenSisaOS": "38%", "kategoriPersen": "40%"},
+      {"id": "91409000393", "nama": "ROSIDAH BINTI ROHI*", "kelompok": "KALISUSUH ARUMI", "hari": "Selasa", "plafond": 5000000, "os": 1700000, "persenSisaOS": "34%", "kategoriPersen": "40%"},
+      {"id": "91409006217", "nama": "Sukimah BINTI Sarn*", "kelompok": "KALISUSUH JAYA", "hari": "Selasa", "plafond": 4000000, "os": 4000000, "persenSisaOS": "100%", "kategoriPersen": "20%"},
+      {"id": "91409001812", "nama": "TAWES BINTI KANT*", "kelompok": "KALISUSUH JAYA", "hari": "Selasa", "plafond": 8000000, "os": 1749080, "persenSisaOS": "21.86%", "kategoriPersen": "30%"},
+      {"id": "91409001830", "nama": "SUSI WAHYUNINGSIH BINTI DART*", "kelompok": "KALISUSUH JAYA", "hari": "Selasa", "plafond": 7000000, "os": 2240000, "persenSisaOS": "32%", "kategoriPersen": "40%"},
+      {"id": "91409003836", "nama": "Sunipah BINTI Dal*", "kelompok": "KALISUSUH JAYA", "hari": "Selasa", "plafond": 5000000, "os": 1900000, "persenSisaOS": "38%", "kategoriPersen": "40%"},
+      {"id": "91409002839", "nama": "Warsiti BINTI Dart*", "kelompok": "KALISUSUH JAYA 2", "hari": "Selasa", "plafond": 6000000, "os": 600000, "persenSisaOS": "10%", "kategoriPersen": "20%"},
+      {"id": "91409006637", "nama": "Suniti BINTI Waja*", "kelompok": "KALISUSUH JAYA 2", "hari": "Selasa", "plafond": 2000000, "os": 320000, "persenSisaOS": "16%", "kategoriPersen": "20%"},
+      {"id": "91409004078", "nama": "SARTIYAH BINTI Parto senton*", "kelompok": "KALISUSUH JAYA 2", "hari": "Selasa", "plafond": 5000000, "os": 900000, "persenSisaOS": "18%", "kategoriPersen": "20%"},
+      {"id": "91409006394", "nama": "Siti rohimi BINTI Karyon*", "kelompok": "KALISUSUH JAYA 2", "hari": "Selasa", "plafond": 5000000, "os": 1100000, "persenSisaOS": "22%", "kategoriPersen": "30%"},
+      {"id": "91409000121", "nama": "KASIH Binti SARYAD (ALM*", "kelompok": "KALISUSUH JAYA 2", "hari": "Selasa", "plafond": 5000000, "os": 1800000, "persenSisaOS": "36%", "kategoriPersen": "40%"},
+      {"id": "91409005261", "nama": "Ranti BINTI Sutr*", "kelompok": "KALISUSUH JAYA 2", "hari": "Selasa", "plafond": 7000000, "os": 2660000, "persenSisaOS": "38%", "kategoriPersen": "40%"},
+      {"id": "91409005292", "nama": "Tarisah BINTI Sutr*", "kelompok": "KALISUSUH JAYA 2", "hari": "Selasa", "plafond": 5000000, "os": 1900000, "persenSisaOS": "38%", "kategoriPersen": "40%"},
+      {"id": "91409001904", "nama": "TATI NURKHAYATI BINTI SURAHMA*", "kelompok": "KALISUSUH JAYA 2", "hari": "Selasa", "plafond": 9500000, "os": 1637622, "persenSisaOS": "17.24%", "kategoriPersen": "20%"},
+      {"id": "91409002642", "nama": "SUNARTI BINTI KUSMAD*", "kelompok": "KALISUSUH JAYA 2", "hari": "Selasa", "plafond": 7500000, "os": 1984015, "persenSisaOS": "26.45%", "kategoriPersen": "30%"},
+      {"id": "91409004956", "nama": "Siti Mutmainah BINTI Rati*", "kelompok": "KALISUSUH SAMBO", "hari": "Selasa", "plafond": 7000000, "os": 1120000, "persenSisaOS": "16%", "kategoriPersen": "20%"},
+      {"id": "91409006828", "nama": "DARSINAH BINTI SLAME*", "kelompok": "KARANGLO 2", "hari": "Senin", "plafond": 7000000, "os": 1540000, "persenSisaOS": "22%", "kategoriPersen": "30%"},
+      {"id": "91409002334", "nama": "SRI ALFIAH BINTI WARJ*", "kelompok": "KARANGLO 2", "hari": "Senin", "plafond": 4000000, "os": 960000, "persenSisaOS": "24%", "kategoriPersen": "30%"},
+      {"id": "91409006986", "nama": "Devid lusia vera anggarina BINTI Agus suyant*", "kelompok": "KARANGLO 2", "hari": "Senin", "plafond": 3000000, "os": 780000, "persenSisaOS": "26%", "kategoriPersen": "30%"},
+      {"id": "91409006834", "nama": "ROKHILAH BINTI KASMU*", "kelompok": "KARANGLO 2", "hari": "Senin", "plafond": 5000000, "os": 1900000, "persenSisaOS": "38%", "kategoriPersen": "40%"},
+      {"id": "91409004264", "nama": "RUNTAH BINTI Kastur*", "kelompok": "KARANGLO 2", "hari": "Senin", "plafond": 2500000, "os": 1000000, "persenSisaOS": "40%", "kategoriPersen": "40%"},
+      {"id": "90096003818", "nama": "TONIROH Binti KAMI*", "kelompok": "KDBG BARAT", "hari": "Rabu", "plafond": 3500000, "os": 910000, "persenSisaOS": "26%", "kategoriPersen": "30%"},
+      {"id": "91409002482", "nama": "KARITI BINTI TAWA*", "kelompok": "KDBG BARAT", "hari": "Rabu", "plafond": 8000000, "os": 2445849, "persenSisaOS": "30.57%", "kategoriPersen": "40%"},
+      {"id": "91409004189", "nama": "Arie Ismawaty BINTI Masruki*", "kelompok": "KDBG KIRI JALAN", "hari": "Rabu", "plafond": 4000000, "os": 880000, "persenSisaOS": "22%", "kategoriPersen": "30%"},
+      {"id": "91409006491", "nama": "SRI RAHAYU BINTI SUMA*", "kelompok": "KDBG MERDEKA", "hari": "Rabu", "plafond": 4000000, "os": 1520000, "persenSisaOS": "38%", "kategoriPersen": "40%"},
+      {"id": "91409002297", "nama": "SOPI BINTI SAYA*", "kelompok": "KEDUNGBANTENG JAYA", "hari": "Rabu", "plafond": 3000000, "os": 300000, "persenSisaOS": "10%", "kategoriPersen": "10%"},
+      {"id": "91409001270", "nama": "TRI LUKI PRAYANTI BINTI DARKI*", "kelompok": "KEDUNGBANTENG JAYA", "hari": "Rabu", "plafond": 7000000, "os": 938860, "persenSisaOS": "13.41%", "kategoriPersen": "20%"},
+      {"id": "91409006992", "nama": "Darkini BINTI Taba*", "kelompok": "KEDUNGBANTENG JAYA", "hari": "Rabu", "plafond": 3000000, "os": 900000, "persenSisaOS": "30%", "kategoriPersen": "30%"},
+      {"id": "91409001266", "nama": "SUKIRAH BINTI DAMU*", "kelompok": "KEDUNGBANTENG JAYA", "hari": "Rabu", "plafond": 6000000, "os": 2160000, "persenSisaOS": "36%", "kategoriPersen": "40%"},
+      {"id": "91409004926", "nama": "Tri wilarsih BINTI Mulyad*", "kelompok": "KEDUNGBANTENG JAYA 2", "hari": "Rabu", "plafond": 2000000, "os": 120000, "persenSisaOS": "6%", "kategoriPersen": "10%"},
+      {"id": "91409002320", "nama": "WATNI BINTI RUYA*", "kelompok": "KEDUNGBANTENG JAYA 2", "hari": "Rabu", "plafond": 4000000, "os": 1120000, "persenSisaOS": "28%", "kategoriPersen": "30%"},
+      {"id": "91409002543", "nama": "TARMINAH BINTI KANA*", "kelompok": "KEDUNGBANTENG JAYA 2", "hari": "Rabu", "plafond": 4000000, "os": 1120000, "persenSisaOS": "28%", "kategoriPersen": "30%"},
+      {"id": "91409005545", "nama": "Siti marikoh BINTI KANAP*", "kelompok": "KEDUNGBANTENG JAYA 2", "hari": "Rabu", "plafond": 4000000, "os": 1200000, "persenSisaOS": "30%", "kategoriPersen": "30%"},
+      {"id": "91409006899", "nama": "Siti rosidah BINTI Rasnya*", "kelompok": "KEDUNGBANTENG JAYA 2", "hari": "Rabu", "plafond": 4000000, "os": 1280000, "persenSisaOS": "32%", "kategoriPersen": "40%"},
+      {"id": "91409001055", "nama": "ROIAH BINTI NASDUK*", "kelompok": "KEDUNGBANTENG JAYA 2", "hari": "Rabu", "plafond": 4000000, "os": 1440000, "persenSisaOS": "36%", "kategoriPersen": "40%"},
+      {"id": "91409003866", "nama": "DARNINGSIH BINTI Kamd*", "kelompok": "KEDUNGBANTENG JAYA 2", "hari": "Rabu", "plafond": 7500000, "os": 2149245, "persenSisaOS": "28.66%", "kategoriPersen": "30%"},
+      {"id": "91409002237", "nama": "TAMIATI BINTI RIBA*", "kelompok": "KEDUNGBANTENG JAYA 2", "hari": "Rabu", "plafond": 7500000, "os": 2423860, "persenSisaOS": "32.32%", "kategoriPersen": "40%"},
+      {"id": "91409001991", "nama": "ISMARIYAH BINTI TARYAD*", "kelompok": "KEDUNGBANTENG JAYA 3", "hari": "Rabu", "plafond": 5000000, "os": 1000000, "persenSisaOS": "20%", "kategoriPersen": "20%"},
+      {"id": "91409002238", "nama": "LILIS SARI BINTI WART*", "kelompok": "KEDUNGBANTENG JAYA 3", "hari": "Rabu", "plafond": 8000000, "os": 3031320, "persenSisaOS": "37.89%", "kategoriPersen": "40%"},
+      {"id": "90096002826", "nama": "Nuryati BINTI Sarya*", "kelompok": "KEDUNGBANTENG MDA", "hari": "Senin", "plafond": 8000000, "os": 3031320, "persenSisaOS": "37.89%", "kategoriPersen": "40%"},
+      {"id": "91409002680", "nama": "TARYUNI BINTI KARS*", "kelompok": "KEDUNGBANTENG MDA 2", "hari": "Senin", "plafond": 8000000, "os": 2550480, "persenSisaOS": "31.88%", "kategoriPersen": "40%"},
+      {"id": "91409003767", "nama": "SAMIROH BINTI Kusnad*", "kelompok": "KEDUNGBANTENG MDA 2", "hari": "Senin", "plafond": 7000000, "os": 2240000, "persenSisaOS": "32%", "kategoriPersen": "40%"},
+      {"id": "91409006537", "nama": "PUJI HASTUTI BINTI Kasnar*", "kelompok": "KEDUNGBANTENG PUTAT", "hari": "Senin", "plafond": 3000000, "os": 660000, "persenSisaOS": "22%", "kategoriPersen": "30%"},
+      {"id": "91409006163", "nama": "Endang setiyowati BINTI Darmint*", "kelompok": "KEDUNGBANTENG PUTAT", "hari": "Senin", "plafond": 4000000, "os": 1120000, "persenSisaOS": "28%", "kategoriPersen": "30%"},
+      {"id": "91409003061", "nama": "WAITOH BINTI SAHI*", "kelompok": "KEDUNGBANTENG PUTAT DUA", "hari": "Senin", "plafond": 8000000, "os": 1909360, "persenSisaOS": "23.87%", "kategoriPersen": "30%"},
+      {"id": "91409000716", "nama": "NOKTITI BINTI KASMUD*", "kelompok": "KEDUNGBANTENG PUTAT DUA", "hari": "Senin", "plafond": 6000000, "os": 1560000, "persenSisaOS": "26%", "kategoriPersen": "30%"},
+      {"id": "91409003502", "nama": "KAMILAH Binti SAHI*", "kelompok": "KEDUNGBANTENG PUTAT DUA", "hari": "Senin", "plafond": 7000000, "os": 1820000, "persenSisaOS": "26%", "kategoriPersen": "30%"},
+      {"id": "91409002067", "nama": "SRI MULYATI BINTI SUTARM*", "kelompok": "KEDUNGBANTENG PUTAT DUA", "hari": "Senin", "plafond": 3000000, "os": 1140000, "persenSisaOS": "38%", "kategoriPersen": "40%"},
+      {"id": "91409000094", "nama": "SAIROH Binti KALI*", "kelompok": "KEDUNGBANTENG UTAMA", "hari": "Rabu", "plafond": 4000000, "os": 480000, "persenSisaOS": "12%", "kategoriPersen": "20%"},
+      {"id": "91409000007", "nama": "FITRIAWATI Binti SUHON*", "kelompok": "KEDUNGBANTENG UTAMA", "hari": "Rabu", "plafond": 6000000, "os": 1373840, "persenSisaOS": "22.9%", "kategoriPersen": "30%"},
+      {"id": "91409000390", "nama": "DHEWY FEBRIYANTI BINTI SUKIRNO SAKY*", "kelompok": "KEDUNGBANTENG UTAMA", "hari": "Rabu", "plafond": 6000000, "os": 1560000, "persenSisaOS": "26%", "kategoriPersen": "30%"},
+      {"id": "91409006994", "nama": "TUMINAH BINTI Tari*", "kelompok": "KEDUNGBANTENG UTAMA", "hari": "Rabu", "plafond": 3000000, "os": 900000, "persenSisaOS": "30%", "kategoriPersen": "30%"},
+      {"id": "91409000011", "nama": "RIYANTI Binti SUTON*", "kelompok": "KEDUNGBANTENG UTAMA", "hari": "Rabu", "plafond": 10000000, "os": 3625918, "persenSisaOS": "36.26%", "kategoriPersen": "40%"},
+      {"id": "91409005897", "nama": "Suhenti BINTI Raping*", "kelompok": "TONGGARA 2", "hari": "Kamis", "plafond": 4000000, "os": 400000, "persenSisaOS": "10%", "kategoriPersen": "10%"},
+      {"id": "91409004077", "nama": "SUCI ARIYANTI SYAWALINI BINTI Darson*", "kelompok": "TONGGARA 2", "hari": "Kamis", "plafond": 5500000, "os": 638000, "persenSisaOS": "11.6%", "kategoriPersen": "20%"},
+      {"id": "91409001412", "nama": "LULU KHOMARIYAH BINTI PACHUR*", "kelompok": "TONGGARA 2", "hari": "Kamis", "plafond": 7000000, "os": 1960000, "persenSisaOS": "28%", "kategoriPersen": "30%"},
+      {"id": "91409003433", "nama": "Salimah BINTI Subu*", "kelompok": "TONGGARA 2", "hari": "Kamis", "plafond": 7000000, "os": 2100000, "persenSisaOS": "30%", "kategoriPersen": "30%"},
+      {"id": "91409006607", "nama": "Ajeng Risqi Pamulia BINTI Sodiki*", "kelompok": "TONGGARA MANIS", "hari": "Kamis", "plafond": 5000000, "os": 1100000, "persenSisaOS": "22%", "kategoriPersen": "30%"},
+      {"id": "91409006068", "nama": "Kusparidah BINTI Samsudi*", "kelompok": "TONGGARA MANIS", "hari": "Kamis", "plafond": 6500000, "os": 1802000, "persenSisaOS": "27.72%", "kategoriPersen": "30%"},
+      {"id": "91409006844", "nama": "Liana BINTI Tarmuj*", "kelompok": "TONGGARA MANIS 2", "hari": "Kamis", "plafond": 5000000, "os": 200000, "persenSisaOS": "4%", "kategoriPersen": "10%"},
+      {"id": "90098009386", "nama": "NURDIYANAH BINTI ABDUL GHON*", "kelompok": "TONGGARA MANIS 2", "hari": "Kamis", "plafond": 4000000, "os": 160000, "persenSisaOS": "4%", "kategoriPersen": "10%"},
+      {"id": "91409006964", "nama": "Oktri wulandari BINTI Sudarn*", "kelompok": "TONGGARA MANIS 2", "hari": "Kamis", "plafond": 3000000, "os": 360000, "persenSisaOS": "12%", "kategoriPersen": "20%"},
+      {"id": "91409004236", "nama": "Darwati BINTI Amsr*", "kelompok": "TONGGARA MANIS 2", "hari": "Kamis", "plafond": 5000000, "os": 1400000, "persenSisaOS": "28%", "kategoriPersen": "30%"},
+      {"id": "91326002309", "nama": "RETNO JUMIATI BINTI SURYATI*", "kelompok": "TONGGARA SLAWI 2", "hari": "Kamis", "plafond": 4000000, "os": 960000, "persenSisaOS": "24%", "kategoriPersen": "30%"},
+      {"id": "91409005838", "nama": "ASIYAH BINTI Cata*", "kelompok": "TONGGARA SLAWI 2", "hari": "Kamis", "plafond": 5000000, "os": 1600000, "persenSisaOS": "32%", "kategoriPersen": "40%"},
+      {"id": "91409006895", "nama": "SITI MURHAYATI BINTI CAHYON*", "kelompok": "TONGGARA SLAWI SPLIT", "hari": "Kamis", "plafond": 5500000, "os": 1411500, "persenSisaOS": "25.66%", "kategoriPersen": "30%"},
+      {"id": "91409006619", "nama": "Komariah BINTI Sudarg*", "kelompok": "TONGGARA SLAWI SPLIT", "hari": "Kamis", "plafond": 2500000, "os": 750000, "persenSisaOS": "30%", "kategoriPersen": "30%"},
+      {"id": "91409007002", "nama": "SEPTIANA ANGGRAENI BINTI Raton*", "kelompok": "TONGGARA SLAWI SPLIT", "hari": "Kamis", "plafond": 3000000, "os": 960000, "persenSisaOS": "32%", "kategoriPersen": "40%"},
+      {"id": "91409007008", "nama": "Poniroh BINTI Kard*", "kelompok": "TONGGARA SLAWI SPLIT", "hari": "Kamis", "plafond": 3000000, "os": 1020000, "persenSisaOS": "34%", "kategoriPersen": "40%"},
+      {"id": "91409003656", "nama": "INDRAWATI BINTI Dirj*", "kelompok": "TONGGARA SLAWI SPLIT", "hari": "Kamis", "plafond": 6000000, "os": 2280000, "persenSisaOS": "38%", "kategoriPersen": "40%"},
+      {"id": "91409006106", "nama": "Yumproh nurngaeni BINTI Dul wahi*", "kelompok": "TONGGARA SLWI", "hari": "Kamis", "plafond": 4000000, "os": 1280000, "persenSisaOS": "32%", "kategoriPersen": "40%"},
+      {"id": "91409003789", "nama": "HAYATUN BINTI Suritn*", "kelompok": "TONGGARA SLWI", "hari": "Kamis", "plafond": 8000000, "os": 2289926, "persenSisaOS": "28.62%", "kategoriPersen": "30%"}
+    ];
+
+    // =========================================================================
+    // 2. STATE APLIKASI & LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEYS = {
+      CSV_URL: 'pkm_robi_csv_url_v2',
+      CHECKED: 'pkm_robi_checked_ids_v2',
+      VIEW_MODE: 'pkm_robi_view_mode_v2'
+    };
+
+    let nasabahList = [...DEFAULT_NASABAH_DATA];
+    let checkedMap = JSON.parse(localStorage.getItem(STORAGE_KEYS.CHECKED) || '{}');
+    let savedCsvUrl = localStorage.getItem(STORAGE_KEYS.CSV_URL) || '';
+    let viewMode = localStorage.getItem(STORAGE_KEYS.VIEW_MODE) || 'card'; // 'card' | 'table'
+    let selectedDay = 'ALL';
+
+    // =========================================================================
+    // 3. HELPER FUNCTIONS
+    // =========================================================================
+    function formatRupiah(amount) {
+      const num = Number(String(amount).replace(/[^0-9.-]+/g, '')) || 0;
+      return 'Rp ' + num.toLocaleString('id-ID');
+    }
+
+    function parsePercentNumber(val) {
+      if (val === null || val === undefined) return 0;
+      const cleaned = String(val).replace('%', '').replace(',', '.').trim();
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function showAlert(message, type = 'info') {
+      const box = document.getElementById('alert-box');
+      const msgEl = document.getElementById('alert-message');
+      box.className = 'mb-4 rounded-xl p-3.5 text-sm font-medium border flex items-start justify-between gap-3';
+      
+      if (type === 'error') {
+        box.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+      } else if (type === 'success') {
+        box.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+      } else {
+        box.classList.add('bg-teal-50', 'border-teal-200', 'text-teal-800');
+      }
+
+      msgEl.innerHTML = message;
+      box.classList.remove('hidden');
+    }
+
+    function hideAlert() {
+      document.getElementById('alert-box').classList.add('hidden');
+    }
+
+    function updateSourceIndicator(isSheet, count) {
+      const dot = document.getElementById('source-dot');
+      const label = document.getElementById('source-label');
+      if (isSheet) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        label.textContent = `Terhubung Google Sheets (${count} Nasabah)`;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-300';
+        label.textContent = `Data Bawaan (${count} Nasabah)`;
+      }
+    }
+
+    function getDayBadgeStyle(hari) {
+      const h = (hari || '').toLowerCase();
+      if (h === 'senin') return 'bg-blue-50 text-blue-700 border-blue-200';
+      if (h === 'selasa') return 'bg-teal-50 text-teal-700 border-teal-200';
+      if (h === 'rabu') return 'bg-amber-50 text-amber-700 border-amber-200';
+      if (h === 'kamis') return 'bg-purple-50 text-purple-700 border-purple-200';
+      return 'bg-slate-100 text-slate-600 border-slate-200';
+    }
+
+    function getPersenBadgeStyle(persenStr) {
+      const val = parsePercentNumber(persenStr);
+      if (val <= 10) {
+        return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      } else if (val <= 20) {
+        return 'bg-teal-100 text-teal-800 border-teal-300';
+      } else if (val <= 30) {
+        return 'bg-amber-100 text-amber-800 border-amber-300';
+      } else if (val <= 40) {
+        return 'bg-orange-100 text-orange-800 border-orange-300';
+      }
+      return 'bg-rose-100 text-rose-800 border-rose-300';
+    }
+
+    // =========================================================================
+    // 4. PENGAMBILAN DATA GOOGLE SHEETS CSV (DENGAN PAPAPARSE)
+    // =========================================================================
+    async function fetchGoogleSheetCSV(url) {
+      if (!url) {
+        nasabahList = [...DEFAULT_NASABAH_DATA];
+        updateSourceIndicator(false, nasabahList.length);
+        populateKelompokDropdown();
+        renderAll();
+        return;
+      }
+
+      showAlert('Sedang mengambil data terbaru dari Google Sheets...', 'info');
+
+      try {
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`HTTP Error ${response.status}: Tidak dapat mengakses link CSV.`);
+        }
+        const csvText = await response.text();
+
+        if (csvText.trim().startsWith('<!DOCTYPE html>') || csvText.includes('<html')) {
+          throw new Error('Link yang dimasukkan bukan format CSV. Pastikan menggunakan menu <b>File &rarr; Share &rarr; Publish to web &rarr; Comma-separated values (.csv)</b>.');
+        }
+
+        const parsed = Papa.parse(csvText, { skipEmptyLines: true });
+        const rows = parsed.data;
+
+        // Cari baris header (mendukung format asli Excel baris ke-4 maupun baris ke-1)
+        let headerIdx = rows.findIndex(r =>
+          r.some(cell => cell && cell.trim().toLowerCase() === 'nasabah id')
+        );
+
+        if (headerIdx === -1) {
+          throw new Error('Kolom <b>"Nasabah ID"</b> tidak ditemukan pada file CSV Google Sheets.');
+        }
+
+        const headers = rows[headerIdx].map(h => h.trim().toLowerCase());
+        const idxId = headers.indexOf('nasabah id');
+        const idxNama = headers.indexOf('nama nasabah');
+        const idxKelompok = headers.indexOf('kelompok');
+        const idxHari = headers.indexOf('hari pkm');
+        const idxPlafond = headers.findIndex(h => h.includes('plafond'));
+        const idxOS = headers.findIndex(h => h.includes('outstanding'));
+        const idxPersen = headers.findIndex(h =>
+          h === 'persensisaos' ||
+          h === '% sisa os' ||
+          h === 'persen sisa os' ||
+          (h.includes('sisa os') && !h.includes('kategori'))
+        );
+        const idxKategori = headers.findIndex(h => h.includes('kategori') && h.includes('sisa os'));
+
+        const dataRows = rows.slice(headerIdx + 1);
+        const mapped = [];
+
+        dataRows.forEach(r => {
+          const idVal = (r[idxId] || '').trim();
+          const namaVal = idxNama !== -1 ? (r[idxNama] || '').trim() : '';
+          if (!idVal || idVal.toUpperCase() === 'TOTAL' || !namaVal) return;
+
+          const rawPlafond = idxPlafond !== -1 ? (r[idxPlafond] || '0') : '0';
+          const numPlafond = Number(String(rawPlafond).replace(/[^0-9.-]+/g, '')) || 0;
+
+          const rawOS = idxOS !== -1 ? (r[idxOS] || '0') : '0';
+          const numOS = Number(String(rawOS).replace(/[^0-9.-]+/g, '')) || 0;
+
+          let persenVal = idxPersen !== -1 ? (r[idxPersen] || '').trim() : '';
+          if (!persenVal && numPlafond > 0) {
+            const calc = (numOS / numPlafond) * 100;
+            persenVal = (Number.isInteger(calc) ? calc : Number(calc.toFixed(2))) + '%';
+          } else if (persenVal && !persenVal.includes('%')) {
+            const numericP = parseFloat(persenVal.replace(',', '.'));
+            if (!isNaN(numericP)) {
+              const adjusted = numericP <= 1 && numOS > 0 && numericP > 0 ? numericP * 100 : numericP;
+              persenVal = (Number.isInteger(adjusted) ? adjusted : Number(adjusted.toFixed(2))) + '%';
+            }
+          }
+          if (!persenVal) persenVal = '0%';
+
+          let kategoriVal = idxKategori !== -1 ? (r[idxKategori] || '').trim() : '';
+          if (!kategoriVal) {
+            const pNum = parsePercentNumber(persenVal);
+            if (pNum <= 10) kategoriVal = '10%';
+            else if (pNum <= 20) kategoriVal = '20%';
+            else if (pNum <= 30) kategoriVal = '30%';
+            else kategoriVal = '40%';
+          }
+
+          mapped.push({
+            id: idVal,
+            nama: namaVal,
+            kelompok: idxKelompok !== -1 ? (r[idxKelompok] || '-').trim() : '-',
+            hari: idxHari !== -1 ? (r[idxHari] || '-').trim() : '-',
+            plafond: numPlafond,
+            os: numOS,
+            persenSisaOS: persenVal,
+            kategoriPersen: kategoriVal
+          });
+        });
+
+        if (mapped.length === 0) {
+          throw new Error('Tidak ada baris data nasabah valid yang terbaca dari CSV.');
+        }
+
+        nasabahList = mapped;
+        updateSourceIndicator(true, nasabahList.length);
+        populateKelompokDropdown();
+        renderAll();
+        showAlert(`Berhasil memuat <strong>${nasabahList.length} data nasabah</strong> dari Google Sheets.`, 'success');
+      } catch (err) {
+        console.error(err);
+        nasabahList = [...DEFAULT_NASABAH_DATA];
+        updateSourceIndicator(false, nasabahList.length);
+        populateKelompokDropdown();
+        renderAll();
+        showAlert(`<strong>Gagal memuat Google Sheets:</strong> ${err.message}<br><span class="text-xs opacity-90">Menampilkan 84 data default bawaan sebagai cadangan.</span>`, 'error');
+      }
+    }
+
+    // =========================================================================
+    // 5. FILTERING, CHECKLIST & RENDERING
+    // =========================================================================
+    function populateKelompokDropdown() {
+      const select = document.getElementById('filter-kelompok');
+      const currentVal = select.value;
+      const groups = [...new Set(nasabahList.map(item => item.kelompok).filter(Boolean))].sort();
+
+      select.innerHTML = `<option value="ALL">Semua Kelompok (${groups.length})</option>`;
+      groups.forEach(g => {
+        const opt = document.createElement('option');
+        opt.value = g;
+        opt.textContent = g;
+        select.appendChild(opt);
+      });
+
+      if (groups.includes(currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    function toggleCheck(id) {
+      if (checkedMap[id]) {
+        delete checkedMap[id];
+      } else {
+        checkedMap[id] = true;
+      }
+      localStorage.setItem(STORAGE_KEYS.CHECKED, JSON.stringify(checkedMap));
+      renderAll();
+    }
+
+    function getFilteredData() {
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const kelompokFilter = document.getElementById('filter-kelompok').value;
+      const persenFilter = document.getElementById('filter-persen').value;
+      const statusFilter = document.getElementById('filter-status').value;
+
+      return nasabahList.filter(item => {
+        const matchDay = selectedDay === 'ALL' || (item.hari || '').toLowerCase() === selectedDay.toLowerCase();
+        const matchKelompok = kelompokFilter === 'ALL' || item.kelompok === kelompokFilter;
+        
+        const pVal = parsePercentNumber(item.persenSisaOS);
+        const matchPersen = persenFilter === 'ALL' || pVal <= Number(persenFilter);
+
+        const isChecked = !!checkedMap[item.id];
+        const matchStatus =
+          statusFilter === 'ALL' ||
+          (statusFilter === 'CHECKED' && isChecked) ||
+          (statusFilter === 'UNCHECKED' && !isChecked);
+
+        const matchQuery =
+          !query ||
+          item.nama.toLowerCase().includes(query) ||
+          item.id.toLowerCase().includes(query) ||
+          item.kelompok.toLowerCase().includes(query);
+
+        return matchDay && matchKelompok && matchPersen && matchStatus && matchQuery;
+      });
+    }
+
+    function renderAll() {
+      const filtered = getFilteredData();
+
+      // Hitung Ringkasan Statistik
+      let totalPlafond = 0;
+      let totalPersen = 0;
+      let checkedCount = 0;
+
+      filtered.forEach(item => {
+        totalPlafond += Number(item.plafond) || 0;
+        totalPersen += parsePercentNumber(item.persenSisaOS);
+        if (checkedMap[item.id]) checkedCount++;
+      });
+
+      const avgPersen = filtered.length > 0 ? (totalPersen / filtered.length).toFixed(1) : '0';
+
+      document.getElementById('stat-total').textContent = `${filtered.length} Nasabah`;
+      document.getElementById('stat-checked').textContent = `${checkedCount} / ${filtered.length}`;
+      document.getElementById('stat-plafond').textContent = formatRupiah(totalPlafond);
+      document.getElementById('stat-avg-os').textContent = `${avgPersen}%`;
+
+      // Render Tampilan Aktif
+      if (viewMode === 'card') {
+        document.getElementById('card-container').classList.remove('hidden');
+        document.getElementById('table-container').classList.add('hidden');
+        renderCards(filtered);
+      } else {
+        document.getElementById('card-container').classList.add('hidden');
+        document.getElementById('table-container').classList.remove('hidden');
+        renderTable(filtered);
+      }
+    }
+
+    function renderCards(data) {
+      const container = document.getElementById('card-container');
+
+      if (data.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl p-8 border border-slate-200 text-center text-slate-500">
+            <p class="font-semibold text-slate-700">Tidak ada data nasabah yang cocok</p>
+            <p class="text-xs mt-1">Coba ubah filter Hari PKM, Kelompok, Kategori % Sisa OS, atau kata kunci pencarian.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = data.map(item => {
+        const isChecked = !!checkedMap[item.id];
+        const dayBadge = getDayBadgeStyle(item.hari);
+        const persenBadge = getPersenBadgeStyle(item.persenSisaOS);
+
+        return `
+          <div class="group bg-white rounded-2xl p-4 border transition-all duration-150 ${
+            isChecked 
+              ? 'border-emerald-200 bg-emerald-50/30 opacity-75' 
+              : 'border-slate-200/90 hover:border-teal-400 shadow-sm'
+          }">
+            <div class="flex items-start gap-3.5">
+              <!-- Checkbox Kunjungan -->
+              <label class="pt-0.5 cursor-pointer select-none">
+                <input 
+                  type="checkbox" 
+                  ${isChecked ? 'checked' : ''} 
+                  onchange="toggleCheck('${item.id}')"
+                  class="w-5 h-5 rounded-md border-slate-300 text-teal-700 focus:ring-teal-600 accent-teal-700 cursor-pointer"
+                >
+              </label>
+
+              <!-- Detail Informasi Nasabah -->
+              <div class="flex-1 min-w-0">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="inline-block font-mono text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+                        ID: ${item.id}
+                      </span>
+                      ${item.hari && item.hari !== '-' ? `
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${dayBadge}">
+                          ${item.hari}
+                        </span>
+                      ` : ''}
+                    </div>
+                    <h2 class="text-base font-bold text-slate-900 mt-1.5 leading-snug break-words ${isChecked ? 'line-through text-slate-500' : ''}">
+                      ${item.nama}
+                    </h2>
+                  </div>
+
+                  <!-- Badge Menonjol % Sisa OS -->
+                  <span class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-extrabold border shadow-2xs ${persenBadge}">
+                    Sisa OS: ${item.persenSisaOS}
+                  </span>
+                </div>
+
+                <!-- Tag Kelompok -->
+                <div class="mt-2.5">
+                  <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-800 bg-teal-50 px-2.5 py-1 rounded-lg">
+                    <svg class="w-3.5 h-3.5 text-teal-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span>${item.kelompok}</span>
+                  </div>
+                </div>
+
+                <!-- Baris Plafond & Outstanding Sekarang -->
+                <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
+                  <div>
+                    <span class="block text-[11px] text-slate-400 font-medium">Plafond Sekarang</span>
+                    <span class="text-sm font-bold text-slate-800">${formatRupiah(item.plafond)}</span>
+                  </div>
+                  <div class="text-right">
+                    <span class="block text-[11px] text-slate-400 font-medium">Outstanding Sekarang</span>
+                    <span class="text-sm font-extrabold text-teal-700">${formatRupiah(item.os)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTable(data) {
+      const tbody = document.getElementById('table-body');
+
+      if (data.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-8 px-4 text-center text-slate-500">
+              Tidak ada data nasabah yang sesuai filter.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = data.map((item, index) => {
+        const isChecked = !!checkedMap[item.id];
+        const dayBadge = getDayBadgeStyle(item.hari);
+        const persenBadge = getPersenBadgeStyle(item.persenSisaOS);
+
+        return `
+          <tr class="transition ${isChecked ? 'bg-emerald-50/40 text-slate-400' : 'hover:bg-slate-50/90'}">
+            <td class="py-3 px-4 text-center">
+              <input 
+                type="checkbox" 
+                ${isChecked ? 'checked' : ''} 
+                onchange="toggleCheck('${item.id}')"
+                class="w-4 h-4 rounded border-slate-300 text-teal-700 accent-teal-700 cursor-pointer"
+              >
+            </td>
+            <td class="py-3 px-3 text-center text-xs font-medium text-slate-500">${index + 1}</td>
+            <td class="py-3 px-4 font-mono text-xs font-semibold ${isChecked ? 'text-slate-400' : 'text-slate-600'} whitespace-nowrap">
+              ${item.id}
+            </td>
+            <td class="py-3 px-4 font-semibold ${isChecked ? 'line-through text-slate-400' : 'text-slate-900'}">
+              ${item.nama}
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-teal-800 bg-teal-50 px-2.5 py-1 rounded-lg">${item.kelompok}</span>
+                ${item.hari && item.hari !== '-' ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${dayBadge}">${item.hari}</span>` : ''}
+              </div>
+            </td>
+            <td class="py-3 px-4 text-right font-semibold whitespace-nowrap ${isChecked ? 'text-slate-400' : 'text-slate-700'}">
+              ${formatRupiah(item.plafond)}
+            </td>
+            <td class="py-3 px-4 text-right font-bold whitespace-nowrap ${isChecked ? 'text-slate-400' : 'text-teal-700'}">
+              ${formatRupiah(item.os)}
+            </td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">
+              <span class="inline-block text-xs font-extrabold px-2.5 py-1 rounded-full border ${persenBadge}">
+                ${item.persenSisaOS}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. EVENT LISTENERS & INISIALISASI
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      const csvInput = document.getElementById('csv-url-input');
+      if (savedCsvUrl) {
+        csvInput.value = savedCsvUrl;
+      }
+
+      // Toggle Panel Pengaturan Google Sheets
+      document.getElementById('btn-toggle-sheet').addEventListener('click', () => {
+        document.getElementById('sheet-panel').classList.toggle('hidden');
+      });
+
+      // Simpan & Muat Link CSV
+      document.getElementById('btn-save-csv').addEventListener('click', () => {
+        const val = csvInput.value.trim();
+        if (!val) {
+          showAlert('Masukkan link CSV Google Sheets terlebih dahulu, atau klik <strong>Reset ke Data Bawaan</strong>.', 'error');
+          return;
+        }
+        savedCsvUrl = val;
+        localStorage.setItem(STORAGE_KEYS.CSV_URL, savedCsvUrl);
+        fetchGoogleSheetCSV(savedCsvUrl);
+      });
+
+      // Kembalikan ke Data Default Bawaan
+      document.getElementById('btn-clear-csv').addEventListener('click', () => {
+        savedCsvUrl = '';
+        csvInput.value = '';
+        localStorage.removeItem(STORAGE_KEYS.CSV_URL);
+        nasabahList = [...DEFAULT_NASABAH_DATA];
+        updateSourceIndicator(false, nasabahList.length);
+        populateKelompokDropdown();
+        renderAll();
+        showAlert('Berhasil beralih ke <strong>84 data default bawaan</strong>.', 'info');
+      });
+
+      // Filter Tab Hari PKM
+      document.querySelectorAll('.day-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.day-tab').forEach(b => {
+            b.classList.remove('active', 'bg-teal-700', 'text-white');
+            b.classList.add('bg-slate-100', 'text-slate-600');
+          });
+          btn.classList.add('active', 'bg-teal-700', 'text-white');
+          btn.classList.remove('bg-slate-100', 'text-slate-600');
+          selectedDay = btn.dataset.day;
+          renderAll();
+        });
+      });
+
+      // Switch View Mode (Kartu / Tabel)
+      const btnCard = document.getElementById('view-card');
+      const btnTable = document.getElementById('view-table');
+
+      function applyViewButtonState() {
+        if (viewMode === 'card') {
+          btnCard.classList.add('bg-white', 'text-teal-800', 'shadow-sm');
+          btnCard.classList.remove('text-slate-600');
+          btnTable.classList.remove('bg-white', 'text-teal-800', 'shadow-sm');
+          btnTable.classList.add('text-slate-600');
+        } else {
+          btnTable.classList.add('bg-white', 'text-teal-800', 'shadow-sm');
+          btnTable.classList.remove('text-slate-600');
+          btnCard.classList.remove('bg-white', 'text-teal-800', 'shadow-sm');
+          btnCard.classList.add('text-slate-600');
+        }
+      }
+
+      btnCard.addEventListener('click', () => {
+        viewMode = 'card';
+        localStorage.setItem(STORAGE_KEYS.VIEW_MODE, viewMode);
+        applyViewButtonState();
+        renderAll();
+      });
+
+      btnTable.addEventListener('click', () => {
+        viewMode = 'table';
+        localStorage.setItem(STORAGE_KEYS.VIEW_MODE, viewMode);
+        applyViewButtonState();
+        renderAll();
+      });
+
+      // Input Pencarian & Filter Dropdown
+      document.getElementById('search-input').addEventListener('input', renderAll);
+      document.getElementById('filter-kelompok').addEventListener('change', renderAll);
+      document.getElementById('filter-persen').addEventListener('change', renderAll);
+      document.getElementById('filter-status').addEventListener('change', renderAll);
+
+      // Reset Centang dengan Konfirmasi Inline
+      const resetBar = document.getElementById('reset-confirm-bar');
+      document.getElementById('btn-reset-checks').addEventListener('click', () => {
+        if (Object.keys(checkedMap).length === 0) {
+          showAlert('Belum ada nasabah yang dicentang.', 'info');
+          return;
+        }
+        resetBar.classList.remove('hidden');
+      });
+
+      document.getElementById('btn-confirm-reset-no').addEventListener('click', () => {
+        resetBar.classList.add('hidden');
+      });
+
+      document.getElementById('btn-confirm-reset-yes').addEventListener('click', () => {
+        checkedMap = {};
+        localStorage.removeItem(STORAGE_KEYS.CHECKED);
+        resetBar.classList.add('hidden');
+        renderAll();
+        showAlert('Semua tanda centang telah di-reset.', 'success');
+      });
+
+      // Inisialisasi Awal
+      applyViewButtonState();
+      if (savedCsvUrl) {
+        fetchGoogleSheetCSV(savedCsvUrl);
+      } else {
+        updateSourceIndicator(false, nasabahList.length);
+        populateKelompokDropdown();
+        renderAll();
+      }
+    });
+  </script>
+</body>
+</html>
